@@ -20,6 +20,7 @@ import {reconcilePendingReviews} from './review-reconciliation.mjs';
 import {docsReviewDelivery,enqueueGuardianReviewArchive,enqueueReviewFeedback,reviewFeedbackRoutes,syncRegisteredReviewDoc} from './review-archive.mjs';
 import {registerAutomatedResult} from './review-automated-result.mjs';
 import {authorizeMission001Transport,mission001ActorsAreCurrent,readMission001Transport} from './mission001-transport.mjs';
+import {DIRECTORY_PATHS,directoryScope,directoryRequestAuthorized,handleCoreDirectory} from './core-role-directory.mjs';
 
 const PORT=Number(process.env.PORT||10000);
 const DSN=process.env.DATABASE_URL||'';
@@ -165,6 +166,7 @@ function makeServer({sql,ingestKey=INGEST_KEY,workerKey=WORKER_KEY,agentKeys=WOR
  if(mission001Scope&&Object.values(mission001Scope.keys).some(key=>
    [ingestKey,workerKey,auditKey,reviewControlKey,reviewerInboxKey,...Object.values(agentKeys),...Object.values(reviewKeys)].includes(key)))
    throw Error('mission_001_signing_key_reuse');
+ const roleDirectory=directoryScope(process.env,renderServiceId,[ingestKey,workerKey,auditKey,reviewControlKey,reviewerInboxKey,...Object.values(agentKeys),...Object.values(reviewKeys),...Object.values(mission001Scope?.keys||{})]);
  const enqueueReviews=assignments=>enqueueReviewBatch(sql,assignments);
  const server=http.createServer(async(req,res)=>{
   const path=new URL(req.url||'/', 'http://localhost').pathname;
@@ -239,6 +241,15 @@ function makeServer({sql,ingestKey=INGEST_KEY,workerKey=WORKER_KEY,agentKeys=WOR
    }catch{return reply(res,503,{ready:false,worker_runtime_verified:false});}
   }
   if(req.method!=='POST')return reply(res,405,{error:'method_not_allowed'});
+  if(DIRECTORY_PATHS.has(path)){
+   if(!roleDirectory)return reply(res,503,{ok:false,error:'role_directory_staging_disabled'});
+   try{
+    const {text,object}=await readBody(req);
+    if(!directoryRequestAuthorized(req,path,text,roleDirectory,authentic))return reply(res,401,{ok:false,error:'signed_directory_authorization_required'});
+    const [status,body]=await handleCoreDirectory(sql,path,object,roleDirectory);
+    return reply(res,status,body);
+   }catch(error){return reply(res,error.http||503,{ok:false,error:error.http?error.message:'role_directory_unavailable'});}
+  }
   if(!['/v1/events','/v1/admin/status','/v1/worker/claim','/v1/worker/heartbeat',
     '/v1/worker/checkpoint','/v1/worker/finish','/v1/worker/reply','/v1/worker/result',
     '/v1/agent/send','/v1/agent/inbox','/v1/agent/ack','/v1/factory/generate','/v1/factory/status',
