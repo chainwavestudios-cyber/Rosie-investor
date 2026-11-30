@@ -4,8 +4,8 @@
  *
  * The running app cannot read its own files, so the backup tool needs a
  * snapshot of the repository taken at build time. This script runs from the
- * `prebuild` hook in package.json and writes src/lib/backup/sourceSnapshot.json,
- * which the in-app collector imports.
+ * `prebuild` hook in package.json and writes public/backup/source-snapshot.json.gz,
+ * which the in-app collector fetches and decompresses when a backup is requested.
  *
  * It always exits 0: a snapshot failure must never break a deploy. When the
  * capture fails it still writes a valid (empty) snapshot so the archive can be
@@ -14,11 +14,16 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const ROOT = process.cwd();
-const OUT_REL = 'src/lib/backup/sourceSnapshot.json';
+// Served as a static file rather than bundled: the tree is tens of megabytes,
+// and the collector only fetches it when someone actually asks for a backup.
+const OUT_REL = 'public/backup/source-snapshot.json.gz';
 const OUT_FILE = path.join(ROOT, OUT_REL);
-const SKIP_DIRS = new Set(['node_modules', '.git', '.vite', 'coverage', '.cache', '.turbo']);
+// dist/ is the compiled output; the collector captures the served build
+// separately, so snapshotting it here would only double the size.
+const SKIP_DIRS = new Set(['node_modules', '.git', '.vite', 'coverage', '.cache', '.turbo', 'dist']);
 const SKIP_FILES = new Set([OUT_REL, '.DS_Store']);
 
 function walk(dir, found) {
@@ -154,6 +159,7 @@ function main() {
       else payload.binaries[rel] = buffer.toString('base64');
     }
     payload.file_count = Object.keys(payload.files).length + Object.keys(payload.binaries).length;
+    payload.skipped_directories = [{ path: 'dist/', reason: 'compiled output is captured from the live build instead' }];
     payload.git = collectGit();
     payload.node_modules = collectNodeModules();
   } catch (error) {
@@ -162,10 +168,11 @@ function main() {
 
   try {
     fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
-    fs.writeFileSync(OUT_FILE, JSON.stringify(payload));
+    const compressed = zlib.gzipSync(Buffer.from(JSON.stringify(payload)), { level: 9 });
+    fs.writeFileSync(OUT_FILE, compressed);
     console.log(
       `[snapshot-repo] ${payload.file_count} files, ${payload.node_modules.count} packages, ` +
-      `${payload.git.commits.length} commits → ${OUT_REL}`,
+      `${payload.git.commits.length} commits → ${OUT_REL} (${(compressed.length / 1048576).toFixed(1)} MB)`,
     );
   } catch (error) {
     console.error('[snapshot-repo] could not write snapshot:', error?.message || error);

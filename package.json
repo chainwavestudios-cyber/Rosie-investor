@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "predev": "node scripts/snapshot-repo.mjs",
+    "prebuild": "node scripts/snapshot-repo.mjs",
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
@@ -58,7 +60,6 @@
     "html2canvas": "^1.4.1",
     "input-otp": "^1.4.2",
     "jspdf": "^4.0.0",
-    "jszip": "^3.10.2",
     "lodash": "^4.17.21",
     "lucide-react": "^0.475.0",
     "mammoth": "^1.9.0",
