@@ -1,4 +1,6 @@
 import { createWarRoomCommandHandler } from './warroom-command/http.mjs';
+import { normalizeMission, previewMission, reject } from './warroom-command/mission.mjs';
+import { missionTemplates } from './warroom-command/templates.mjs';
 
 const customerHome = '/native/customer/home';
 const warRoom = '/native/war-room';
@@ -25,7 +27,9 @@ export function createNativeCoreApplication({ identity, commandPool, origin }) {
   return async function nativeCoreApplication(request) {
     const url = new URL(request.url);
     if (url.origin !== origin) return deny(403, 'native_origin_required');
-    if (request.method !== 'GET') return deny(405, 'core_staging_read_only');
+    if (request.method !== 'GET' && !(request.method === 'POST' && url.pathname === `${warRoom}/command`)) {
+      return deny(405, 'core_staging_read_only');
+    }
     try {
       const current = await resolveAccess(request);
       if (!current) return deny(401, 'native_core_session_required');
@@ -35,16 +39,23 @@ export function createNativeCoreApplication({ identity, commandPool, origin }) {
         const content = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosie Core · Customer Home</title><main><h1>Customer Home</h1><p>Staging QA workspace</p><h2>${escapeHtml(access.tenant_name)}</h2><h3>War Room</h3><p>${escapeHtml(access.workspace_name)} · Tester seat</p><a href="${warRoom}">Open War Room</a><p><a href="/native/login">Core session and sign-out</a></p></main></html>`;
         return new Response(content, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
       }
-      const operator = { ...actor, organization: access.tenant_id, targets: ['war-room'], templates: [], canCommand: false };
+      const operator = { ...actor, organization: access.tenant_id, targets: ['war-room'], templates: ['scoped-engineering'], canCommand: false };
       const console = createWarRoomCommandHandler({ origin, prefix: warRoom, resolveOperator: async () => operator,
-        service: { async dashboard(_operator, id) {
-          if (!commandPool) throw new Error('native_command_readback_unavailable');
-          const { rowCount } = await commandPool.query(`SELECT id FROM warroom_command.mission
-            WHERE organization = $1 AND ($2::uuid IS NULL OR id = $2) LIMIT 1`, [access.tenant_id, id ?? null]);
-          // Current mission details need canonical ticket readback. A local row alone is not execution evidence.
-          return { missions: [], roster: null, templates: [], targets: [], operatingMode: 'unverified',
-            workspace: access.workspace_name, seatId: access.seat_id, missionReadbackPending: rowCount > 0 };
-        } } });
+        service: {
+          async command(grant, command) {
+            if (command.action !== 'preview') reject(403, 'scramble_release_and_runner_grants_required');
+            const plan = normalizeMission(command.mission, grant);
+            return { outcome: 'plan_preview', ...previewMission({ request: plan, catalog: missionTemplates }) };
+          },
+          async dashboard(_operator, id) {
+            const result = await commandPool?.query(`SELECT id FROM warroom_command.mission
+              WHERE organization = $1 AND ($2::uuid IS NULL OR id = $2) LIMIT 1`, [access.tenant_id, id ?? null]);
+            // Current mission details need canonical ticket readback. A local row alone is not execution evidence.
+            return { missions: [], roster: null, templates: operator.templates, targets: operator.targets, canPreview: true, operatingMode: 'unverified',
+              workspace: access.workspace_name, seatId: access.seat_id, missionReadbackPending: !result || result.rowCount > 0 };
+          },
+        },
+      });
       return console(request);
     } catch {
       return deny(503, 'native_core_readback_unavailable');

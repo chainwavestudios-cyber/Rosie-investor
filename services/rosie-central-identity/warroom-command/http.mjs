@@ -6,7 +6,7 @@ const headers = {
   'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
 };
-const actions = new Set(['scramble', 'sync', 'suspend', 'resume', 'cancel', 'replan']);
+const actions = new Set(['preview', 'scramble', 'sync', 'suspend', 'resume', 'cancel', 'replan']);
 const assets = new Map([
   ['', ['console.html', 'text/html; charset=utf-8']],
   ['/console.js', ['console.js', 'text/javascript; charset=utf-8']],
@@ -26,11 +26,12 @@ async function commandBody(request) {
   try { input = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
   catch { reject(400, 'invalid_command'); }
   const { action, id, requestId, revision, mission } = input ?? {};
-  const permitted = action === 'scramble' ? ['action', 'requestId', 'mission'] :
+  const newPlan = action === 'scramble' || action === 'preview';
+  const permitted = newPlan ? ['action', 'requestId', 'mission'] :
     ['action', 'id', 'revision', 'requestId', ...(action === 'replan' ? ['mission'] : [])];
   if (!actions.has(action) || !uuid(requestId) || Object.keys(input).some(field => !permitted.includes(field)) ||
-      (action !== 'scramble' && (!uuid(id) || !Number.isSafeInteger(revision) || revision < 1)) ||
-      (['scramble', 'replan'].includes(action) && (!mission || typeof mission !== 'object' || Array.isArray(mission) ||
+      (!newPlan && (!uuid(id) || !Number.isSafeInteger(revision) || revision < 1)) ||
+      ((newPlan || action === 'replan') && (!mission || typeof mission !== 'object' || Array.isArray(mission) ||
        Object.keys(mission).some(field => !['objective', 'agentCount', 'targets', 'priority', 'scope', 'criteria', 'template'].includes(field))))) {
     reject(400, 'invalid_command');
   }

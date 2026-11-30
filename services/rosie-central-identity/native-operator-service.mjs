@@ -110,7 +110,9 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       const url = new URL(incoming.url, origin);
       let body;
       const rcisPost = method === 'POST' && url.pathname === rolesPath && requestHeaders.get('origin') === origin;
-      if (rcisPost) body = Readable.toWeb(incoming);
+      const warRoomPost = method === 'POST' && url.pathname === '/native/war-room/command' && requestHeaders.get('origin') === origin;
+      const streamPost = rcisPost || warRoomPost;
+      if (streamPost) body = Readable.toWeb(incoming);
       if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
         try {
           body = await readAuthBody(incoming, url.pathname);
@@ -119,7 +121,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
         }
       }
       response ??= await handle(new Request(url, { method, headers: requestHeaders, body,
-        ...(rcisPost ? { duplex: 'half' } : {}) }));
+        ...(streamPost ? { duplex: 'half' } : {}) }));
     } catch {
       response = denied(503, 'native_operator_identity_unavailable');
     }

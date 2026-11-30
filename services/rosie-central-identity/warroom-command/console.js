@@ -2,6 +2,7 @@ const prefix = new URL('.', import.meta.url).pathname.replace(/\/$/, '');
 const form = document.querySelector('#mission-form');
 const missions = document.querySelector('#missions');
 const feedback = document.querySelector('#feedback');
+const preview = document.querySelector('#preview');
 const submit = document.querySelector('#submit');
 const leave = document.querySelector('#clear');
 const mode = document.querySelector('#mode');
@@ -137,6 +138,8 @@ async function refresh(force = false) {
   const response = await fetch(`${prefix}/state`, { cache: 'no-store' });
   if (!response.ok) {
     form.hidden = true;
+    preview.replaceChildren();
+    preview.hidden = true;
     roster.replaceChildren();
     missions.replaceChildren();
     previousState = undefined;
@@ -151,7 +154,8 @@ async function refresh(force = false) {
   workspace.textContent = state.workspace ?? '';
   workspace.hidden = !state.workspace;
   canCommand = state.canCommand;
-  form.hidden = !canCommand;
+  form.hidden = !(canCommand || state.canPreview);
+  if (!activeReplan) submit.textContent = canCommand ? 'Start SCRAMBLE' : 'Preview SCRAMBLE';
   document.querySelector('#access').hidden = canCommand;
   showOptions(state);
   mode.textContent = state.operatingMode === 'unverified' ? 'Operating mode unverified' : `${state.operatingMode === 'emergency' ? 'Emergency' : 'Normal'} operating mode`;
@@ -180,6 +184,14 @@ async function send(command) {
     const result = await response.json();
     if (!response.ok) throw new Error(label(result.error ?? 'command failed'));
     lastRequest = null;
+    if (result.outcome === 'plan_preview') {
+      const titles = new Map(result.packages.map(item => [item.id, item.title]));
+      preview.replaceChildren(...result.packages.map(item => element('li', item.dependsOn.length
+        ? `${item.title} · after ${item.dependsOn.map(id => titles.get(id)).join(', ')}` : item.title)));
+      preview.hidden = false;
+      feedback.textContent = 'Plan preview ready. Dispatch is awaiting authorization.';
+      return;
+    }
     if (command.mission) finishReplan();
     feedback.textContent = result.blocker ? label(result.blocker) : `Mission ${result.id} · ${label(result.state)}`;
     await refresh(true);
@@ -193,7 +205,7 @@ form.addEventListener('submit', event => {
   const mission = { objective: fields.get('objective'), scope: fields.get('scope'), agentCount: Number(fields.get('agentCount')),
     priority: fields.get('priority'), template: fields.get('template'), targets: fields.getAll('target'),
     criteria: fields.get('criteria').split('\n').map(criterion => criterion.trim()).filter(Boolean) };
-  void send(activeReplan ? { action: 'replan', id: activeReplan.id, revision: activeReplan.revision, mission } : { action: 'scramble', mission });
+  void send(activeReplan ? { action: 'replan', id: activeReplan.id, revision: activeReplan.revision, mission } : { action: canCommand ? 'scramble' : 'preview', mission });
 });
 leave.addEventListener('click', finishReplan);
 const read = () => refresh().catch(error => { feedback.textContent = error.message; });

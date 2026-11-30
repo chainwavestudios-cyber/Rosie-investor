@@ -73,11 +73,18 @@ function orderedPackages(packages) {
   return sorted;
 }
 
-export function planMission({ request, roster, reservations, catalog }) {
+export function previewMission({ request, catalog }) {
   const approved = catalog[request.template];
   if (!Object.hasOwn(catalog, request.template) || !key(approved?.revision)) reject(503, 'approved_template_unavailable');
   const packages = orderedPackages(approved.packages);
   const teamCount = Math.ceil(request.agentCount / limits.perTeam);
+  const requiredRoles = new Set(packages.map(item => item.role).filter(role => role !== 'commander'));
+  if (requiredRoles.size + teamCount > request.agentCount) reject(409, 'team_size_below_required_roles');
+  return { templateRevision: approved.revision, teamCount, packages };
+}
+
+export function planMission({ request, roster, reservations, catalog }) {
+  const { templateRevision, packages, teamCount } = previewMission({ request, catalog });
   if (reservations.teams + teamCount > limits.teams || reservations.agents.length + request.agentCount > limits.agents) {
     reject(409, 'operational_capacity_reached');
   }
@@ -112,7 +119,7 @@ export function planMission({ request, roster, reservations, catalog }) {
   assigned.slice(teamCount).forEach((member, index) => teams[index % teamCount].members.push(member));
   const work = packages.map(item => ({ id: item.id, title: item.title, role: item.role, route: item.route,
     owner: owners[item.route], dependsOn: [...item.dependsOn], assignee: assigned.find(row => row.role === item.role).id }));
-  return { templateRevision: approved.revision, commander: teams[0].commander, teams, work,
+  return { templateRevision, commander: teams[0].commander, teams, work,
     subjects: assigned.map(member => agents.find(agent => agent.id === member.id).subject) };
 }
 
