@@ -81,6 +81,7 @@ test('native password and TOTP authorize only the verified, currently granted se
   assert.deepEqual((await browser(check)).body, { ok: true, subject: user.id,
     organization: 'rosie-core-internal', environment: 'staging', grant: 'administrator', active: true });
   assert.equal((await passwordOnly(check)).status, 403);
+  assert.equal((await passwordOnly('/native/auth/two-factor/enable', { password })).status, 403);
   await pool.query('UPDATE native_core_operator_grants SET revoked_at=now() WHERE subject=$1', [user.id]);
   assert.equal((await browser(check)).status, 401);
 });

@@ -27,7 +27,7 @@ export function createNativeOperatorHandler({ identity, origin }) {
     if (request.method === 'GET' && url.pathname === '/native/session') {
       const session = await identity.getOperator(request, { allowMfaSetup: true });
       if (!session) return denied(401, 'native_operator_session_required');
-      if (!session.mfaReady) return denied(403, 'native_operator_mfa_required');
+      if (!session.mfaReady) return denied(403, session.enrollmentRequired ? 'native_operator_mfa_setup_required' : 'native_operator_mfa_required');
       const { subject, organization, environment, grant, active } = session;
       return json({ ok: true, subject, organization, environment, grant, active });
     }
@@ -36,8 +36,10 @@ export function createNativeOperatorHandler({ identity, origin }) {
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') ?? '')) {
       return denied(415, 'json_required');
     }
-    if (url.pathname.endsWith('/two-factor/enable') &&
-        !(await identity.getOperator(request, { allowMfaSetup: true }))) return denied(403, 'native_operator_grant_required');
+    if (url.pathname.endsWith('/two-factor/enable')) {
+      const operator = await identity.getOperator(request, { allowMfaSetup: true });
+      if (!operator?.enrollmentRequired) return denied(403, 'native_operator_mfa_setup_denied');
+    }
     const upstream = await identity.auth.handler(request);
     if (!upstream.ok) return denied(upstream.status, 'native_operator_authentication_failed');
     const data = await upstream.json();
@@ -141,9 +143,10 @@ function loginClient() {
     const current = await api('/native/session');
     login.hidden = current.status !== 401;
     signOut.hidden = current.status !== 200 && current.status !== 403;
-    setup.hidden = current.status !== 403;
+    setup.hidden = current.data.error !== 'native_operator_mfa_setup_required';
     totp.hidden = true;
-    notice.textContent = current.status === 200 ? 'Signed in as staging ' + current.data.grant + '.' : '';
+    notice.textContent = current.status === 200 ? 'Signed in as staging ' + current.data.grant + '.' :
+      current.data.error === 'native_operator_mfa_required' ? 'Sign out and sign in again to verify your authenticator.' : '';
   }
   const submit = fn => async event => {
     event.preventDefault();

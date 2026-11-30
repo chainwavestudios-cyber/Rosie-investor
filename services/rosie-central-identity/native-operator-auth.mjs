@@ -55,7 +55,8 @@ export function createNativeIdentityWithPool(pool, secret, origin) {
     if (rows.length !== 1 || !['administrator', 'tester'].includes(grant)) return null;
     const mfaReady = user.twoFactorEnabled === true && rows[0].mfa_verified === true;
     if (!allowMfaSetup && !mfaReady) return null;
-    return { subject: user.id, organization: nativeOrg, environment: 'staging', grant, active: true, mfaReady };
+    return { subject: user.id, organization: nativeOrg, environment: 'staging', grant,
+      active: true, mfaReady, enrollmentRequired: user.twoFactorEnabled !== true };
   }
 
   async function recordMfa(requestHeaders) {
