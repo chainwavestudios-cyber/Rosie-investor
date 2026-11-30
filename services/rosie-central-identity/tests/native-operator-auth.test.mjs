@@ -52,7 +52,8 @@ test('native password and TOTP authorize only the verified, currently granted se
       options.headers['x-rosie-timestamp'], options.body].join('\n')).digest('hex');
     assert.equal(options.headers['x-rosie-signature'], 'sha256=' + signature);
     return Response.json({ ok: true, contract: 'rosie.core.role_directory.staging.v1', org_id: 'rosie-core-internal',
-      agents: [{ agent_id: 'A02', display_name: 'Fixture agent', note_recipient_enrolled: true }], worker_started: false });
+      agents: [{ agent_id: 'A01', display_name: 'Fixture queued agent', note_recipient_enrolled: true, note_transport_configured: false },
+        { agent_id: 'A02', display_name: 'Fixture agent', note_recipient_enrolled: true, note_transport_configured: true }], worker_started: false });
   };
   const server = http.createServer(createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport })).listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -110,7 +111,10 @@ test('native password and TOTP authorize only the verified, currently granted se
   assert.deepEqual((await browser(check)).body, { ok: true, subject: user.id,
     organization: 'rosie-core-internal', environment: 'staging', grant: 'administrator', active: true });
   assert.equal((await browser(roles, roster, 'https://foreign.example')).status, 403);
-  assert.deepEqual((await browser(roles, roster)).body.agents, [{ agent_id: 'A02', display_name: 'Fixture agent' }]);
+  assert.deepEqual((await browser(roles, roster)).body.agents, [
+    { agent_id: 'A01', display_name: 'Fixture queued agent', note_transport_configured: false },
+    { agent_id: 'A02', display_name: 'Fixture agent', note_transport_configured: true },
+  ]);
   assert.equal((await passwordOnly(check)).status, 403);
   assert.equal((await passwordOnly('/native/auth/two-factor/enable', { password })).status, 403);
   await pool.query('UPDATE native_core_operator_grants SET revoked_at=now() WHERE subject=$1', [user.id]);

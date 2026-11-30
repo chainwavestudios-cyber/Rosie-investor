@@ -89,11 +89,12 @@ export function createNativeRcisConsole({ consoleOrigin, resolveOperator, key, t
         if (result.contract !== 'rosie.core.role_directory.staging.v1' || result.org_id !== NATIVE_RCIS_ORG ||
             !Array.isArray(result.agents) || result.agents.length > 1000 ||
             !result.agents.every(row => row && typeof row.agent_id === 'string' && agentId.test(row.agent_id) &&
-              typeof row.display_name === 'string' && typeof row.note_recipient_enrolled === 'boolean')) {
+              typeof row.display_name === 'string' && typeof row.note_recipient_enrolled === 'boolean' &&
+              (row.note_transport_configured === undefined || typeof row.note_transport_configured === 'boolean'))) {
           return fail(502, 'invalid_rcis_readback');
         }
         const agents = result.agents.filter(row => row.note_recipient_enrolled)
-          .map(({ agent_id, display_name }) => ({ agent_id, display_name }));
+          .map(({ agent_id, display_name, note_transport_configured }) => ({ agent_id, display_name, note_transport_configured }));
         return Response.json({ ok: true, agents, worker_started: false }, { headers });
       }
       if (result.contract !== 'rosie.core.mention.staging.v1' || result.event_id !== eventId ||
@@ -170,7 +171,8 @@ function consoleScript() {
     notice.textContent += ' Receipt: ' + data.event_id;
   }
   load.onclick = () => request({ action: 'roles' }, data => {
-    agent.replaceChildren(...data.agents.map(row => new Option('@' + row.agent_id + ' · ' + row.display_name, row.agent_id)));
+    agent.replaceChildren(...data.agents.map(row => new Option('@' + row.agent_id + ' · ' + row.display_name +
+      (row.note_transport_configured === false ? ' · receiver setup pending' : ''), row.agent_id)));
     notice.textContent = agent.value ? '' : 'No agents are enrolled for messaging.';
   });
   byId('compose').onsubmit = event => {
