@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { pathToFileURL } from 'node:url';
 import { nativeOperatorService } from './native-operator-service.mjs';
 
 const coreOrigin = 'https://core.rosieai.tech';
@@ -9,14 +10,14 @@ const browserPaths = new Set([
   '/link/approve', '/connect/directd/google',
 ]);
 
-let nativeOperator;
-try {
-  nativeOperator = nativeOperatorService();
-} catch {
-  console.error('native_operator_startup_unavailable');
-}
-
-const server = http.createServer(async (request, response) => {
+export function createIdentityServer(env = process.env) {
+  let nativeOperator;
+  try {
+    nativeOperator = nativeOperatorService(env);
+  } catch {
+    console.error('native_operator_startup_unavailable');
+  }
+  return http.createServer(async (request, response) => {
   const path = (request.url || '/').split('?')[0].replace(/\/+$/, '') || '/';
   const readOnly = request.method === 'GET' || request.method === 'HEAD';
 
@@ -52,9 +53,12 @@ const server = http.createServer(async (request, response) => {
     error: 'retired_identity_service',
     identityAuthority: coreOrigin,
   }));
-});
+  });
+}
 
-const port = Number(process.env.PORT || 10000);
-server.listen(port, '0.0.0.0', () => {
-  console.log('[identity] retired host is serving Rosie Core redirects');
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const port = Number(process.env.PORT || 10000);
+  createIdentityServer().listen(port, '0.0.0.0', () => {
+    console.log('[identity] staging listener ready');
+  });
+}

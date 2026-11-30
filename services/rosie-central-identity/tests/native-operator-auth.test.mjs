@@ -3,9 +3,9 @@ import { createHmac } from 'node:crypto';
 import http from 'node:http';
 import { once } from 'node:events';
 import test from 'node:test';
-import { getMigrations } from 'better-auth/db/migration';
 import pg from 'pg';
 import { createNativeIdentityWithPool, nativeIdentityConfig } from '../native-operator-auth.mjs';
+import { migrateNativeOperator } from '../native-operator-migrate.mjs';
 import { createNativeOperatorHandler } from '../native-operator-service.mjs';
 
 const connection = process.env.NATIVE_IDENTITY_FIXTURE_URL;
@@ -30,10 +30,7 @@ test('native password and TOTP authorize only the verified, currently granted se
   const pool = new pg.Pool({ connectionString: url.href });
   t.after(() => pool.end());
   const identity = createNativeIdentityWithPool(pool, 'fixture'.repeat(12), origin);
-  await (await getMigrations(identity.auth.options)).runMigrations();
-  await pool.query(`CREATE TABLE native_core_operator_grants (
-    subject text PRIMARY KEY, organization text, role text, expires_at timestamptz, revoked_at timestamptz
-  ); CREATE TABLE native_core_mfa_sessions (session_id text PRIMARY KEY, subject text NOT NULL)`);
+  await migrateNativeOperator(identity);
   const email = 'operator@example.test';
   const password = 'fixture-only very long password';
   const { user } = await identity.auth.api.createUser({ body: { email, name: 'Fixture operator', password,

@@ -34,3 +34,7 @@ jobs:
       - run: npm install --ignore-scripts --no-audit --no-fund
       - run: npm run build
       - run: npm test
+      - name: Record tested schema
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: docker exec "$POSTGRES_CONTAINER" pg_dump --schema-only --no-owner --no-privileges --no-comments -U native_fixture native_identity_test

@@ -1,8 +1,8 @@
 import { getMigrations } from 'better-auth/db/migration';
+import { pathToFileURL } from 'node:url';
 import { createNativeIdentity } from './native-operator-auth.mjs';
 
-const { pool, auth } = createNativeIdentity();
-try {
+export async function migrateNativeOperator({ pool, auth }) {
   const { runMigrations } = await getMigrations(auth.options);
   await runMigrations();
   await pool.query(`CREATE TABLE IF NOT EXISTS native_core_operator_grants (
@@ -19,10 +19,17 @@ try {
     subject text NOT NULL REFERENCES native_core_operator_grants (subject),
     verified_at timestamptz NOT NULL DEFAULT now()
   )`);
-  console.log('native_operator_schema_ready');
-} catch {
-  console.error('native_operator_migration_failed');
-  process.exitCode = 1;
-} finally {
-  await pool.end();
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const identity = createNativeIdentity();
+  try {
+    await migrateNativeOperator(identity);
+    console.log('native_operator_schema_ready');
+  } catch {
+    console.error('native_operator_migration_failed');
+    process.exitCode = 1;
+  } finally {
+    await identity.pool.end();
+  }
 }
