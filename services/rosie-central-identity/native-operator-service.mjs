@@ -4,8 +4,9 @@ import { createNativeIdentity, nativeOrigin, nativeServiceId } from './native-op
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
 
 const rolesPath = '/native/roles';
+const enrollmentPath = '/native/auth/reset-password';
 const authRoutes = new Set(['/native/auth/sign-in/email', '/native/auth/sign-out',
-  '/native/auth/two-factor/enable', '/native/auth/two-factor/verify-totp']);
+  '/native/auth/two-factor/enable', '/native/auth/two-factor/verify-totp', enrollmentPath]);
 const noStore = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 const json = (body, status = 200) => Response.json(body, { status, headers: noStore });
 const denied = (status, error) => json({ ok: false, error }, status);
@@ -31,6 +32,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     if (!identity) return denied(503, 'native_operator_login_disabled');
     if (url.pathname === rolesPath) return rcis ? rcis(request) : denied(503, 'native_rcis_console_unavailable');
     if (request.method === 'GET' && url.pathname === '/native/login') return loginPage();
+    if (request.method === 'GET' && url.pathname === '/native/enroll') return enrollmentPage();
     if (request.method === 'GET' && url.pathname === '/native/session') {
       const session = await identity.getOperator(request, { allowMfaSetup: true });
       if (!session) return denied(401, 'native_operator_session_required');
@@ -40,6 +42,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     }
     if (request.method !== 'POST' || !authRoutes.has(url.pathname)) return denied(404, 'native_route_not_found');
     if (request.headers.get('origin') !== origin) return denied(403, 'native_origin_required');
+    if (url.pathname === enrollmentPath && url.search) return denied(400, 'invalid_native_auth_request');
     if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') ?? '')) {
       return denied(415, 'json_required');
     }
@@ -90,7 +93,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       if (rcisPost) body = Readable.toWeb(incoming);
       if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
         try {
-          body = await readAuthBody(incoming);
+          body = await readAuthBody(incoming, url.pathname);
         } catch {
           response = denied(400, 'invalid_native_auth_request');
         }
@@ -109,7 +112,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
   };
 }
 
-async function readAuthBody(request) {
+async function readAuthBody(request, path) {
   const parts = [];
   let size = 0;
   for await (const part of request) {
@@ -120,7 +123,55 @@ async function readAuthBody(request) {
   const body = JSON.parse(Buffer.concat(parts).toString('utf8'));
   if (!body || typeof body !== 'object' || Array.isArray(body) || body.trustDevice === true ||
       body.trustDevice === 'true' || Object.hasOwn(body, 'callbackURL')) throw new Error('invalid_native_auth_body');
+  if (path === enrollmentPath && (Object.keys(body).length !== 2 || typeof body.token !== 'string' ||
+      !/^[A-Za-z0-9_-]{43}$/.test(body.token) || typeof body.newPassword !== 'string' ||
+      body.newPassword.length < 14 || body.newPassword.length > 128)) throw new Error('invalid_native_enrollment_body');
   return JSON.stringify(body);
+}
+
+function enrollmentPage() {
+  const nonce = randomBytes(18).toString('base64');
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Activate Rosie Core staging</title>
+<style nonce="${nonce}">body{max-width:32rem;margin:3rem auto;padding:0 1rem;font:1rem system-ui}label{display:block;margin:.75rem 0}input,button{font:inherit;padding:.55rem;margin-top:.25rem}input{box-sizing:border-box;width:100%}output{display:block;margin-top:1rem}</style>
+<main><h1>Activate Rosie Core staging</h1>
+<p>Choose a password of at least 14 characters.</p>
+<form id="enroll"><label for="activation-code">Activation code</label><input id="activation-code" type="password" required autocomplete="off" minlength="43" maxlength="43">
+<label for="new-password">New password</label><input id="new-password" type="password" required autocomplete="new-password" minlength="14" maxlength="128">
+<label for="repeat-password">Confirm new password</label><input id="repeat-password" type="password" required autocomplete="new-password" minlength="14" maxlength="128">
+<button>Set password</button></form><output id="notice" role="status"></output><p><a id="continue" href="/native/login" hidden>Continue to staging sign-in</a></p></main>
+<script nonce="${nonce}">(${enrollmentClient.toString()})();</script></html>`, { headers: { ...noStore,
+    'content-type': 'text/html; charset=utf-8', 'content-security-policy':
+      `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` } });
+}
+
+function enrollmentClient() {
+  const get = id => document.getElementById(id);
+  const form = get('enroll'), notice = get('notice'), button = form.querySelector('button');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (button.disabled) return;
+    const token = get('activation-code').value, newPassword = get('new-password').value;
+    if (newPassword !== get('repeat-password').value) {
+      notice.textContent = 'Enter the same password in both fields.';
+      return;
+    }
+    button.disabled = true;
+    try {
+      const result = await fetch('/native/auth/reset-password', { method: 'POST',
+        headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, newPassword }) });
+      if (!result.ok) throw Error();
+      form.reset();
+      form.hidden = true;
+      notice.textContent = 'Password set. Sign in and set up your authenticator.';
+      get('continue').hidden = false;
+      get('continue').focus();
+    } catch {
+      notice.textContent = 'Activation failed. Check the code or request a new one.';
+    } finally {
+      button.disabled = false;
+    }
+  };
 }
 
 function loginPage() {

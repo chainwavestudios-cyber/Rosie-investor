@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import http from 'node:http';
 import { once } from 'node:events';
 import test from 'node:test';
@@ -32,8 +32,8 @@ test('native password and TOTP authorize only the verified, currently granted se
   const identity = createNativeIdentityWithPool(pool, 'fixture'.repeat(12), origin);
   await migrateNativeOperator(identity);
   const email = 'operator@example.test';
-  const password = 'fixture-only very long password';
-  const { user } = await identity.auth.api.createUser({ body: { email, name: 'Fixture operator', password,
+  const password = 'fixture-only long activated password';
+  const { user } = await identity.auth.api.createUser({ body: { email, name: 'Fixture operator', password: 'fixture-only placeholder password',
     role: 'user', data: { emailVerified: true } } });
   assert.equal(user.emailVerified, true);
   await pool.query(`INSERT INTO native_core_operator_grants (subject,organization,role,expires_at)
@@ -81,6 +81,20 @@ test('native password and TOTP authorize only the verified, currently granted se
   const roster = { action: 'roles' };
   assert.equal((await browser(check)).status, 401);
   assert.equal((await browser(roles, roster)).status, 401);
+  const token = randomBytes(32).toString('base64url');
+  const tokenDigest = createHash('sha256').update('reset-password:' + token).digest('base64url');
+  await pool.query('INSERT INTO public.verification (id,identifier,value,"expiresAt") VALUES ($1,$2,$3,now()+interval \'10 minutes\')',
+    [randomBytes(16).toString('hex'), tokenDigest, user.id]);
+  const activate = '/native/auth/reset-password';
+  const activation = { token, newPassword: password };
+  const activationPage = await fetch(endpoint + '/native/enroll');
+  assert.equal(activationPage.status, 200);
+  assert.match(await activationPage.text(), /Set password/);
+  assert.equal((await browser(activate, activation, 'https://foreign.example')).status, 403);
+  assert.equal((await browser(activate + '?token=' + token, activation)).status, 400);
+  assert.equal((await browser(activate, { ...activation, newPassword: 'short' })).status, 400);
+  assert.equal((await browser(activate, activation)).status, 200);
+  assert.equal((await browser(activate, activation)).status, 400);
   assert.equal((await browser(signin, { email, password }, 'https://foreign.example')).status, 403);
   assert.equal((await browser('/native/auth/sign-up/email', { email, password })).status, 404);
   assert.equal((await browser('/native/auth/admin/create-user', { email, password })).status, 404);
