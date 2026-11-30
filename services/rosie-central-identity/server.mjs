@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { nativeOperatorService } from './native-operator-service.mjs';
 
 const coreOrigin = 'https://core.rosieai.tech';
 const coreDashboard = new URL('/dashboard', coreOrigin).href;
@@ -8,13 +9,30 @@ const browserPaths = new Set([
   '/link/approve', '/connect/directd/google',
 ]);
 
-const server = http.createServer((request, response) => {
+let nativeOperator;
+try {
+  nativeOperator = nativeOperatorService();
+} catch {
+  console.error('native_operator_startup_unavailable');
+}
+
+const server = http.createServer(async (request, response) => {
   const path = (request.url || '/').split('?')[0].replace(/\/+$/, '') || '/';
   const readOnly = request.method === 'GET' || request.method === 'HEAD';
 
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('X-Content-Type-Options', 'nosniff');
+
+  if (path === '/native' || path.startsWith('/native/')) {
+    if (nativeOperator) {
+      await nativeOperator(request, response);
+      return;
+    }
+    response.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+    response.end(JSON.stringify({ ok: false, error: 'native_operator_identity_unavailable' }));
+    return;
+  }
 
   if (readOnly && browserPaths.has(path)) {
     response.writeHead(302, { Location: coreDashboard });

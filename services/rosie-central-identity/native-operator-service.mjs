@@ -1,0 +1,184 @@
+import { randomBytes } from 'node:crypto';
+import { createNativeIdentity, nativeOrigin, nativeServiceId } from './native-operator-auth.mjs';
+
+const authRoutes = new Set(['/native/auth/sign-in/email', '/native/auth/sign-out',
+  '/native/auth/two-factor/enable', '/native/auth/two-factor/verify-totp']);
+const noStore = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
+const json = (body, status = 200) => Response.json(body, { status, headers: noStore });
+const denied = (status, error) => json({ ok: false, error }, status);
+
+export function nativeOperatorService(env = process.env) {
+  const enabled = env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED === 'true' && env.RENDER_SERVICE_ID === nativeServiceId;
+  const identity = enabled ? createNativeIdentity(env) : null;
+  return createNativeOperatorHandler({ identity, origin: nativeOrigin });
+}
+
+export function createNativeOperatorHandler({ identity, origin }) {
+  async function handle(request) {
+    const url = new URL(request.url);
+    if (url.origin !== origin) return denied(403, 'native_origin_required');
+    if (url.pathname === '/native/health' && request.method === 'GET') {
+      if (!identity) return json({ ok: true, environment: 'staging', operator_login_enabled: false });
+      await identity.pool.query('SELECT subject FROM native_core_operator_grants LIMIT 0');
+      return json({ ok: true, environment: 'staging', operator_login_enabled: true });
+    }
+    if (!identity) return denied(503, 'native_operator_login_disabled');
+    if (request.method === 'GET' && url.pathname === '/native/login') return loginPage();
+    if (request.method === 'GET' && url.pathname === '/native/session') {
+      const session = await identity.getOperator(request, { allowMfaSetup: true });
+      if (!session) return denied(401, 'native_operator_session_required');
+      if (!session.mfaReady) return denied(403, 'native_operator_mfa_required');
+      const { subject, organization, environment, grant, active } = session;
+      return json({ ok: true, subject, organization, environment, grant, active });
+    }
+    if (request.method !== 'POST' || !authRoutes.has(url.pathname)) return denied(404, 'native_route_not_found');
+    if (request.headers.get('origin') !== origin) return denied(403, 'native_origin_required');
+    if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') ?? '')) {
+      return denied(415, 'json_required');
+    }
+    if (url.pathname.endsWith('/two-factor/enable') &&
+        !(await identity.getOperator(request, { allowMfaSetup: true }))) return denied(403, 'native_operator_grant_required');
+    const upstream = await identity.auth.handler(request);
+    if (!upstream.ok) return denied(upstream.status, 'native_operator_authentication_failed');
+    const data = await upstream.json();
+    const cookies = upstream.headers.getSetCookie();
+    const responseHeaders = new Headers(noStore);
+    for (const cookie of cookies) responseHeaders.append('set-cookie', cookie);
+    if (url.pathname.endsWith('/verify-totp')) {
+      const cookieJar = new Map();
+      for (const pair of (request.headers.get('cookie') ?? '').split(';')) {
+        const n = pair.indexOf('=');
+        if (n > 0) cookieJar.set(pair.slice(0, n).trim(), pair.slice(n + 1).trim());
+      }
+      for (const cookie of cookies) {
+        const pair = cookie.split(';', 1)[0];
+        const n = pair.indexOf('=');
+        if (n > 0) cookieJar.set(pair.slice(0, n), pair.slice(n + 1));
+      }
+      const verifiedHeaders = new Headers({ cookie: Array.from(cookieJar, pair => pair.join('=')).join('; ') });
+      if (!await identity.recordMfa(verifiedHeaders)) return denied(403, 'native_operator_mfa_unavailable');
+    }
+    if (url.pathname.endsWith('/two-factor/enable')) {
+      return Response.json({ ok: true, totpURI: data.totpURI }, { headers: responseHeaders });
+    }
+    return Response.json({ ok: true, twoFactorRedirect: data.twoFactorRedirect === true }, { headers: responseHeaders });
+  }
+
+  return async function nativeOperatorRequest(incoming, outgoing) {
+    let response;
+    try {
+      const requestHeaders = new Headers();
+      for (const name of ['cookie', 'content-type', 'origin']) {
+        if (typeof incoming.headers[name] === 'string') requestHeaders.set(name, incoming.headers[name]);
+      }
+      // Use the directly connected address for the staging rate limit. Ignore client-supplied forwarding headers.
+      const clientIp = incoming.socket.remoteAddress;
+      if (typeof clientIp === 'string' && clientIp.length <= 64) requestHeaders.set('x-forwarded-for', clientIp);
+      const method = incoming.method;
+      const url = new URL(incoming.url, origin);
+      let body;
+      if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
+        try {
+          body = await readAuthBody(incoming);
+        } catch {
+          response = denied(400, 'invalid_native_auth_request');
+        }
+      }
+      response ??= await handle(new Request(url, { method, headers: requestHeaders, body }));
+    } catch {
+      response = denied(503, 'native_operator_identity_unavailable');
+    }
+    for (const [name, value] of response.headers) if (name !== 'set-cookie') outgoing.setHeader(name, value);
+    const cookies = response.headers.getSetCookie();
+    if (cookies.length) outgoing.setHeader('Set-Cookie', cookies);
+    outgoing.setHeader('Cache-Control', 'no-store');
+    outgoing.writeHead(response.status);
+    outgoing.end(Buffer.from(await response.arrayBuffer()));
+  };
+}
+
+async function readAuthBody(request) {
+  const parts = [];
+  let size = 0;
+  for await (const part of request) {
+    size += part.length;
+    if (size > 4096) throw new Error('native_auth_body_limit');
+    parts.push(part);
+  }
+  const body = JSON.parse(Buffer.concat(parts).toString('utf8'));
+  if (!body || typeof body !== 'object' || Array.isArray(body) || body.trustDevice === true ||
+      body.trustDevice === 'true' || Object.hasOwn(body, 'callbackURL')) throw new Error('invalid_native_auth_body');
+  return JSON.stringify(body);
+}
+
+function loginPage() {
+  const nonce = randomBytes(18).toString('base64');
+  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosie Core staging sign-in</title>
+<style nonce="${nonce}">body{max-width:32rem;margin:3rem auto;padding:0 1rem;font:1rem system-ui}label{display:block;margin:.75rem 0}input,button{font:inherit;padding:.55rem;margin-top:.25rem}input{box-sizing:border-box;width:100%}output,p{overflow-wrap:anywhere}output{display:block;margin-top:1rem}</style>
+<main><h1>Rosie Core staging</h1>
+<form id="login"><label>Email<input id="email" type="email" required autocomplete="username"></label>
+<label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
+<form id="setup" hidden><label>Confirm password<input id="setup-password" type="password" required autocomplete="current-password"></label><button>Set up authenticator</button></form>
+<form id="totp" hidden><p id="setup-key" hidden></p><label>Authenticator code<input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label><button>Verify code</button></form>
+<button id="sign-out" type="button" hidden>Sign out</button><output id="notice" role="status"></output></main>
+<script nonce="${nonce}">(${loginClient.toString()})();</script></html>`, { headers: { ...noStore,
+    'content-type': 'text/html; charset=utf-8', 'content-security-policy':
+      `default-src 'none'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'` } });
+}
+
+function loginClient() {
+  const get = id => document.getElementById(id);
+  const login = get('login'), setup = get('setup'), totp = get('totp'), signOut = get('sign-out');
+  const key = get('setup-key'), notice = get('notice');
+  async function api(path, data) {
+    const response = await fetch(path, data === undefined ? {} : {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data),
+    });
+    return { status: response.status, data: await response.json() };
+  }
+  async function session() {
+    const current = await api('/native/session');
+    login.hidden = current.status !== 401;
+    signOut.hidden = current.status !== 200 && current.status !== 403;
+    setup.hidden = current.status !== 403;
+    totp.hidden = true;
+    notice.textContent = current.status === 200 ? 'Signed in as staging ' + current.data.grant + '.' : '';
+  }
+  const submit = fn => async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    if (button?.disabled) return;
+    if (button) button.disabled = true;
+    try { await fn(); }
+    catch { notice.textContent = 'Sign-in or verification failed.'; }
+    finally { if (button) button.disabled = false; }
+  };
+  login.onsubmit = submit(async () => {
+    const result = await api('/native/auth/sign-in/email', { email: get('email').value,
+      password: get('password').value, rememberMe: false });
+    get('password').value = '';
+    if (result.status !== 200) throw Error();
+    if (result.data.twoFactorRedirect) { login.hidden = true; totp.hidden = false; return; }
+    await session();
+  });
+  setup.onsubmit = submit(async () => {
+    const result = await api('/native/auth/two-factor/enable', { password: get('setup-password').value });
+    get('setup-password').value = '';
+    if (result.status !== 200 || typeof result.data.totpURI !== 'string') throw Error();
+    key.textContent = 'Enter this setup key in your authenticator: ' + new URL(result.data.totpURI).searchParams.get('secret');
+    key.hidden = false;
+    setup.hidden = true;
+    totp.hidden = false;
+  });
+  totp.onsubmit = submit(async () => {
+    const result = await api('/native/auth/two-factor/verify-totp', { code: get('code').value, trustDevice: false });
+    if (result.status !== 200) throw Error();
+    key.textContent = '';
+    key.hidden = true;
+    get('code').value = '';
+    await session();
+  });
+  signOut.onclick = async () => { await api('/native/auth/sign-out', {}); await session(); };
+  session().catch(() => { notice.textContent = 'Staging sign-in is temporarily unavailable.'; });
+}

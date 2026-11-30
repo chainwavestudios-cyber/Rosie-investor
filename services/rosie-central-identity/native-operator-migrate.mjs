@@ -1,0 +1,28 @@
+import { getMigrations } from 'better-auth/db/migration';
+import { createNativeIdentity } from './native-operator-auth.mjs';
+
+const { pool, auth } = createNativeIdentity();
+try {
+  const { runMigrations } = await getMigrations(auth.options);
+  await runMigrations();
+  await pool.query(`CREATE TABLE IF NOT EXISTS native_core_operator_grants (
+    subject text PRIMARY KEY REFERENCES "user" (id),
+    organization text NOT NULL CHECK (organization = 'rosie-core-internal'),
+    role text NOT NULL CHECK (role IN ('administrator', 'tester')),
+    created_at timestamptz NOT NULL DEFAULT now(),
+    expires_at timestamptz NOT NULL,
+    revoked_at timestamptz,
+    CHECK (expires_at > created_at)
+  )`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS native_core_mfa_sessions (
+    session_id text PRIMARY KEY REFERENCES "session" (id) ON DELETE CASCADE,
+    subject text NOT NULL REFERENCES native_core_operator_grants (subject),
+    verified_at timestamptz NOT NULL DEFAULT now()
+  )`);
+  console.log('native_operator_schema_ready');
+} catch {
+  console.error('native_operator_migration_failed');
+  process.exitCode = 1;
+} finally {
+  await pool.end();
+}
