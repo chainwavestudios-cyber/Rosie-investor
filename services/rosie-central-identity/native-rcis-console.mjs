@@ -141,7 +141,8 @@ function consoleScript() {
     load.disabled = busy || Boolean(pending || receipt);
     agent.disabled = message.disabled = busy || Boolean(pending || receipt);
     send.disabled = busy || !agent.value || Boolean(receipt);
-    send.textContent = pending ? 'Retry this nudge' : 'Send nudge';
+    send.textContent = pending ? 'Retry this nudge' :
+      agent.selectedOptions[0]?.dataset.receiverPending === 'true' ? 'Queue nudge' : 'Send nudge';
     check.disabled = busy || !pending && !receipt;
     reset.hidden = !receipt;
   }
@@ -171,10 +172,16 @@ function consoleScript() {
     notice.textContent += ' Receipt: ' + data.event_id;
   }
   load.onclick = () => request({ action: 'roles' }, data => {
-    agent.replaceChildren(...data.agents.map(row => new Option('@' + row.agent_id + ' · ' + row.display_name +
-      (row.note_transport_configured === false ? ' · receiver setup pending' : ''), row.agent_id)));
+    agent.replaceChildren(...data.agents.map(row => {
+      const receiverPending = row.note_transport_configured === false;
+      const option = new Option('@' + row.agent_id + ' · ' + row.display_name +
+        (receiverPending ? ' · receiver setup pending' : ''), row.agent_id);
+      option.dataset.receiverPending = String(receiverPending);
+      return option;
+    }));
     notice.textContent = agent.value ? '' : 'No agents are enrolled for messaging.';
   });
+  agent.onchange = update;
   byId('compose').onsubmit = event => {
     event.preventDefault();
     if (busy || receipt || !agent.value) return;
