@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import pg from 'pg';
+import { createNativeCoreApplication, isNativeCoreApplicationPath } from './native-core-application.mjs';
 import { Readable } from 'node:stream';
 import { createNativeIdentity, nativeOrigin, nativeServiceId } from './native-operator-auth.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
@@ -14,10 +16,27 @@ const denied = (status, error) => json({ ok: false, error }, status);
 export function nativeOperatorService(env = process.env) {
   const enabled = env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED === 'true' && env.RENDER_SERVICE_ID === nativeServiceId;
   const identity = enabled ? createNativeIdentity(env) : null;
-  return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY });
+  const coreEnabled = identity && env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true';
+  let commandPool;
+  if (coreEnabled && env.ROSIE_NATIVE_COMMAND_DATABASE_URL) {
+    try {
+      const url = new URL(env.ROSIE_NATIVE_COMMAND_DATABASE_URL);
+      if (url.protocol !== 'postgresql:' || url.pathname !== '/rosie_cloud_command' ||
+          url.hostname !== env.ROSIE_NATIVE_COMMAND_NEON_HOST || !url.hostname.endsWith('.neon.tech') ||
+          !url.username || !url.password || url.search !== '?sslmode=verify-full' || url.hash || url.port) {
+        throw new Error('native_command_database_scope_invalid');
+      }
+      commandPool = new pg.Pool({ connectionString: url.href, max: 3, connectionTimeoutMillis: 5000,
+        statement_timeout: 2500, options: '-c default_transaction_read_only=on' });
+    } catch {
+      console.error('native_core_command_readback_unavailable');
+    }
+  }
+  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, origin: nativeOrigin }) : null;
+  return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication });
 }
 
-export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport }) {
+export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication }) {
   const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
     ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
       key: rcisKey, transport: rcisTransport }) : null;
@@ -30,8 +49,9 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       return json({ ok: true, environment: 'staging', operator_login_enabled: true });
     }
     if (!identity) return denied(503, 'native_operator_login_disabled');
+    if (isNativeCoreApplicationPath(url.pathname)) return coreApplication ? coreApplication(request) : denied(503, 'native_core_application_disabled');
     if (url.pathname === rolesPath) return rcis ? rcis(request) : denied(503, 'native_rcis_console_unavailable');
-    if (request.method === 'GET' && url.pathname === '/native/login') return loginPage();
+    if (request.method === 'GET' && url.pathname === '/native/login') return loginPage(Boolean(coreApplication));
     if (request.method === 'GET' && url.pathname === '/native/enroll') return enrollmentPage();
     if (request.method === 'GET' && url.pathname === '/native/session') {
       const session = await identity.getOperator(request, { allowMfaSetup: true });
@@ -174,7 +194,7 @@ function enrollmentClient() {
   };
 }
 
-function loginPage() {
+function loginPage(showCustomerHome = false) {
   const nonce = randomBytes(18).toString('base64');
   return new Response(`<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosie Core staging sign-in</title>
@@ -184,6 +204,7 @@ function loginPage() {
 <label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
 <form id="setup" hidden><label>Confirm password<input id="setup-password" type="password" required autocomplete="current-password"></label><button>Set up authenticator</button></form>
 <form id="totp" hidden><p id="setup-key" hidden></p><label>Authenticator code<input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label><button>Verify code</button></form>
+${showCustomerHome ? '<p><a id="customer-home" href="/native/customer/home" hidden>Customer Home</a></p>' : ''}
 <p><a id="agent-messages" href="/native/roles" hidden>Agent messages</a></p>
 <button id="sign-out" type="button" hidden>Sign out</button><output id="notice" role="status"></output></main>
 <script nonce="${nonce}">(${loginClient.toString()})();</script></html>`, { headers: { ...noStore,
@@ -203,6 +224,8 @@ function loginClient() {
   }
   async function session() {
     const current = await api('/native/session');
+    const home = get('customer-home');
+    if (home) home.hidden = !current.ok;
     login.hidden = current.status !== 401;
     signOut.hidden = current.status !== 200 && current.status !== 403;
     get('agent-messages').hidden = current.status !== 200;

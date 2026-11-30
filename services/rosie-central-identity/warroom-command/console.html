@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>War Room · Rosie Core</title>
+  <link rel="stylesheet" href="/war-room/console.css">
+  <script type="module" src="/war-room/console.js"></script>
+</head>
+<body>
+  <header><h1>War Room</h1><p id="workspace" hidden></p><p id="mode">Checking operating mode…</p></header>
+  <main>
+    <aside>
+      <section aria-labelledby="scramble"><h2 id="scramble">SCRAMBLE</h2>
+        <form id="mission-form" hidden>
+          <label>Objective <input name="objective" maxlength="1000" required></label>
+          <label>Execution scope <textarea name="scope" maxlength="1500" required></textarea></label>
+          <div class="row"><label>Agents <input name="agentCount" type="number" min="1" max="22" value="2" required></label>
+          <label>Priority <select name="priority"><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select></label></div>
+          <label>Approved template <select name="template" required></select></label>
+          <fieldset><legend>Target applications</legend><div id="targets"></div></fieldset>
+          <label>Acceptance criteria, one per line <textarea name="criteria" maxlength="6000" required></textarea></label>
+          <div class="row"><button type="submit" id="submit">Start SCRAMBLE</button><button type="button" id="clear" hidden>Leave replan</button></div>
+        </form>
+        <p id="access" hidden>Dispatch is waiting for the signed CCTAS release and two scoped runner grants.</p>
+        <p id="feedback" role="status"></p>
+      </section>
+      <section aria-labelledby="availability"><h2 id="availability">Available agents</h2><ul id="roster"></ul></section>
+    </aside>
+    <section aria-labelledby="missions-heading"><h2 id="missions-heading">Missions</h2><div id="missions"></div></section>
+  </main>
+</body>
+</html>
