@@ -39,7 +39,22 @@ test('native password and TOTP authorize only the verified, currently granted se
   await pool.query(`INSERT INTO native_core_operator_grants (subject,organization,role,expires_at)
     VALUES ($1,'rosie-core-internal','administrator',now()+interval '1 day')`, [user.id]);
 
-  const server = http.createServer(createNativeOperatorHandler({ identity, origin })).listen(0, '127.0.0.1');
+  const rcisKey = 'fixture-rcis-signing-key'.repeat(3);
+  let gatewayRequests = 0;
+  const rcisTransport = (url, options) => {
+    gatewayRequests++;
+    const path = new URL(url).pathname;
+    assert.equal(path, '/v1/core/roles');
+    const payload = JSON.parse(options.body);
+    assert.deepEqual(payload, { app_id: 'rosie-core-native-staging', org_id: 'rosie-core-internal',
+      environment: 'staging', actor_id: 'native:' + user.id });
+    const signature = createHmac('sha256', rcisKey).update(['POST', path,
+      options.headers['x-rosie-timestamp'], options.body].join('\n')).digest('hex');
+    assert.equal(options.headers['x-rosie-signature'], 'sha256=' + signature);
+    return Response.json({ ok: true, contract: 'rosie.core.role_directory.staging.v1', org_id: 'rosie-core-internal',
+      agents: [{ agent_id: 'A02', display_name: 'Fixture agent', note_recipient_enrolled: true }], worker_started: false });
+  };
+  const server = http.createServer(createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport })).listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
   const endpoint = 'http://127.0.0.1:' + server.address().port;
@@ -62,7 +77,10 @@ test('native password and TOTP authorize only the verified, currently granted se
   const browser = browserSession(), passwordOnly = browserSession();
   const signin = '/native/auth/sign-in/email';
   const check = '/native/session';
+  const roles = '/native/roles';
+  const roster = { action: 'roles' };
   assert.equal((await browser(check)).status, 401);
+  assert.equal((await browser(roles, roster)).status, 401);
   assert.equal((await browser(signin, { email, password }, 'https://foreign.example')).status, 403);
   assert.equal((await browser('/native/auth/sign-up/email', { email, password })).status, 404);
   assert.equal((await browser('/native/auth/admin/create-user', { email, password })).status, 404);
@@ -77,10 +95,14 @@ test('native password and TOTP authorize only the verified, currently granted se
   assert.equal((await browser(verify, { code: totp(secret) })).status, 200);
   assert.deepEqual((await browser(check)).body, { ok: true, subject: user.id,
     organization: 'rosie-core-internal', environment: 'staging', grant: 'administrator', active: true });
+  assert.equal((await browser(roles, roster, 'https://foreign.example')).status, 403);
+  assert.deepEqual((await browser(roles, roster)).body.agents, [{ agent_id: 'A02', display_name: 'Fixture agent' }]);
   assert.equal((await passwordOnly(check)).status, 403);
   assert.equal((await passwordOnly('/native/auth/two-factor/enable', { password })).status, 403);
   await pool.query('UPDATE native_core_operator_grants SET revoked_at=now() WHERE subject=$1', [user.id]);
   assert.equal((await browser(check)).status, 401);
+  assert.equal((await browser(roles, roster)).status, 401);
+  assert.equal(gatewayRequests, 1);
 });
 
 function totp(secret) {

@@ -1,6 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { Readable } from 'node:stream';
 import { createNativeIdentity, nativeOrigin, nativeServiceId } from './native-operator-auth.mjs';
+import { createNativeRcisConsole } from './native-rcis-console.mjs';
 
+const rolesPath = '/native/roles';
 const authRoutes = new Set(['/native/auth/sign-in/email', '/native/auth/sign-out',
   '/native/auth/two-factor/enable', '/native/auth/two-factor/verify-totp']);
 const noStore = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
@@ -10,10 +13,13 @@ const denied = (status, error) => json({ ok: false, error }, status);
 export function nativeOperatorService(env = process.env) {
   const enabled = env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED === 'true' && env.RENDER_SERVICE_ID === nativeServiceId;
   const identity = enabled ? createNativeIdentity(env) : null;
-  return createNativeOperatorHandler({ identity, origin: nativeOrigin });
+  return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY });
 }
 
-export function createNativeOperatorHandler({ identity, origin }) {
+export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport }) {
+  const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
+    ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
+      key: rcisKey, transport: rcisTransport }) : null;
   async function handle(request) {
     const url = new URL(request.url);
     if (url.origin !== origin) return denied(403, 'native_origin_required');
@@ -23,6 +29,7 @@ export function createNativeOperatorHandler({ identity, origin }) {
       return json({ ok: true, environment: 'staging', operator_login_enabled: true });
     }
     if (!identity) return denied(503, 'native_operator_login_disabled');
+    if (url.pathname === rolesPath) return rcis ? rcis(request) : denied(503, 'native_rcis_console_unavailable');
     if (request.method === 'GET' && url.pathname === '/native/login') return loginPage();
     if (request.method === 'GET' && url.pathname === '/native/session') {
       const session = await identity.getOperator(request, { allowMfaSetup: true });
@@ -79,6 +86,8 @@ export function createNativeOperatorHandler({ identity, origin }) {
       const method = incoming.method;
       const url = new URL(incoming.url, origin);
       let body;
+      const rcisPost = method === 'POST' && url.pathname === rolesPath && requestHeaders.get('origin') === origin;
+      if (rcisPost) body = Readable.toWeb(incoming);
       if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
         try {
           body = await readAuthBody(incoming);
@@ -86,7 +95,8 @@ export function createNativeOperatorHandler({ identity, origin }) {
           response = denied(400, 'invalid_native_auth_request');
         }
       }
-      response ??= await handle(new Request(url, { method, headers: requestHeaders, body }));
+      response ??= await handle(new Request(url, { method, headers: requestHeaders, body,
+        ...(rcisPost ? { duplex: 'half' } : {}) }));
     } catch {
       response = denied(503, 'native_operator_identity_unavailable');
     }
@@ -123,6 +133,7 @@ function loginPage() {
 <label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
 <form id="setup" hidden><label>Confirm password<input id="setup-password" type="password" required autocomplete="current-password"></label><button>Set up authenticator</button></form>
 <form id="totp" hidden><p id="setup-key" hidden></p><label>Authenticator code<input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label><button>Verify code</button></form>
+<p><a id="agent-messages" href="/native/roles" hidden>Agent messages</a></p>
 <button id="sign-out" type="button" hidden>Sign out</button><output id="notice" role="status"></output></main>
 <script nonce="${nonce}">(${loginClient.toString()})();</script></html>`, { headers: { ...noStore,
     'content-type': 'text/html; charset=utf-8', 'content-security-policy':
@@ -143,6 +154,7 @@ function loginClient() {
     const current = await api('/native/session');
     login.hidden = current.status !== 401;
     signOut.hidden = current.status !== 200 && current.status !== 403;
+    get('agent-messages').hidden = current.status !== 200;
     setup.hidden = current.data.error !== 'native_operator_mfa_setup_required';
     totp.hidden = true;
     notice.textContent = current.status === 200 ? 'Signed in as staging ' + current.data.grant + '.' :
