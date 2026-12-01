@@ -34,8 +34,10 @@ export function postgresEvidenceAdapter(pool) {
         let result;
         if(insert.rowCount===1) result={status:'accepted',receiptId};
         else {
+          // The unique insert waits for a competing transaction before returning.
+          // This next statement can read the committed append-only receipt.
           const prior=await client.query(
-            'SELECT receipt_id, envelope_digest FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1 FOR UPDATE',
+            'SELECT receipt_id, envelope_digest FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1',
             [dedupeKey]
           );
           if(prior.rowCount!==1 || prior.rows[0].envelope_digest.trim() !== envelopeDigest) throw Error('conflicting_duplicate');
