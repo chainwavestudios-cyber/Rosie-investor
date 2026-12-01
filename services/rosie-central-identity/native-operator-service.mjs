@@ -8,6 +8,7 @@ import {acceptanceHost,acceptanceReadinessSql,acceptedBrowserHost,assertAcceptan
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
 import {renderClientAddress} from './customer-enrollment/peer.mjs';
 import {originalGoogleStartPath} from './exact-google-personal/google.mjs';
+import {createCoreMcp,isCoreMcpPath} from './core-mcp/index.mjs';
 
 const rolesPath = '/native/roles';
 const enrollmentPath = '/native/auth/reset-password';
@@ -89,7 +90,9 @@ export function nativeOperatorService(env = process.env) {
   const rcisKey = profile === acceptanceHost ? undefined : env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY;
   function forOrigin(origin,identity) {
     const coreApplication=coreEnabled?createNativeCoreApplication({identity,commandPool,operationsPool,exactPool,brandPool,origin,env}):null;
-    return createNativeOperatorHandler({identity,origin,rcisKey,coreApplication,checkApplicationDatabase,checkIdentityDatabase});
+    const coreMcp=origin===brandedCoreOrigin&&exactPool
+      ?createCoreMcp({origin,identity,exactPool,secret:env.ROSIE_NATIVE_IDENTITY_SECRET}):null;
+    return createNativeOperatorHandler({identity,origin,rcisKey,coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase});
   }
   const provider=forOrigin(origin,identity);
   if(!brandedCoreEnabled(env))return provider;
@@ -102,13 +105,14 @@ export function nativeOperatorService(env = process.env) {
   };
 }
 
-export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,checkApplicationDatabase,checkIdentityDatabase }) {
+export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase }) {
   const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
     ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
       key: rcisKey, transport: rcisTransport }) : null;
   async function handle(request) {
     const url = new URL(request.url);
     if (url.origin !== origin) return denied(403, 'native_origin_required');
+    if (isCoreMcpPath(url.pathname)) return coreMcp ? coreMcp(request) : denied(404, 'native_route_not_found');
     if (url.pathname === '/native/health' && request.method === 'GET') {
       if (!identity) return json({ ok: true, environment: 'staging', operator_login_enabled: false });
       if (checkIdentityDatabase) {
@@ -204,12 +208,13 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       let body;
       const rcisPost = method === 'POST' && url.pathname === rolesPath && requestHeaders.get('origin') === origin;
       const warRoomPost = method === 'POST' && url.pathname === '/native/war-room/command' && requestHeaders.get('origin') === origin;
-      if (method === 'POST' && (url.pathname.startsWith('/native/exact-api/') || url.pathname===originalGoogleStartPath) && requestHeaders.get('origin') === origin) {
+      const mcpPost=method==='POST'&&coreMcp&&isCoreMcpPath(url.pathname);
+      if (mcpPost || (method === 'POST' && (url.pathname.startsWith('/native/exact-api/') || url.pathname===originalGoogleStartPath) && requestHeaders.get('origin') === origin)) {
         const chunks = [];
         let length = 0;
         for await (const part of incoming.iterator({destroyOnReturn:false})) {
           length += part.length;
-          if (length > 65536) { response = denied(413,'payload_too_large'); incoming.resume(); break; }
+          if (length > (mcpPost ? 32768 : 65536)) { response = denied(413,'payload_too_large'); incoming.resume(); break; }
           chunks.push(part);
         }
         if (!response) body = Buffer.concat(chunks);

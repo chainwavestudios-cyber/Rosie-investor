@@ -14,11 +14,14 @@
   },
   "dependencies": {
     "@better-auth/oauth-provider": "1.7.21",
+    "@modelcontextprotocol/server": "2.4.0",
     "better-auth": "1.7.21",
     "express": "4.21.2",
+    "jose": "6.2.19",
     "nodemailer": "7.0.9",
     "pg": "8.16.3",
-    "qrcode": "1.5.4"
+    "qrcode": "1.5.4",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "esbuild": "0.27.0"
