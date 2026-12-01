@@ -1,6 +1,7 @@
 import { fieldTypes, readRules, functionPorts, catalogs } from './source-contracts.mjs';
 import { handleWorkflow } from './workflows.mjs';
 import { handleProgressRead } from '../exact-progress/progress.mjs';
+import { handleProgramRead } from '../exact-program/program.mjs';
 
 const root = '/native/exact-api/';
 const headers = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
@@ -176,6 +177,8 @@ export async function handleExactApi(request, { origin, actor, access, pool } = 
       if (parts.length !== 2) reject('not_found');
       const context = {actor,access,pool};
       const helpers = {reply,reject,jsonBody,requireAdministrator};
+      const program = await handleProgramRead(kind, name, action, request, context, helpers);
+      if (program) return program;
       const progress = await handleProgressRead(kind, name, action, request, context, helpers);
       if (progress) return progress;
       const workflow = await handleWorkflow(name, request, context, helpers);
@@ -188,6 +191,8 @@ export async function handleExactApi(request, { origin, actor, access, pool } = 
     if (action === 'mutate') reject('not_implemented');
     if (!Object.hasOwn(readRules, name)) reject('not_implemented');
     if (readRules[name] !== 'admin') reject('forbidden');
+    const program = await handleProgramRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
+    if (program) return program;
     const progress = await handleProgressRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
     if (progress) return progress;
     if (!Object.hasOwn(fieldTypes, name)) reject('not_implemented');

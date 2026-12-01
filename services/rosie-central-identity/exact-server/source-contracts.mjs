@@ -553,7 +553,7 @@ export const functionPorts = {
   "coreWarRoomActivationStatus": "unported",
   "coreWarRoomPreflight": "unported",
   "coreWarRoomSso": "unported",
-  "coreWorkTicket": "unported",
+  "coreWorkTicket": "partial-admin-list",
   "crmExtensionGateway": "unported",
   "guardianBrandArchive": "unported",
   "guardianSecondaryBrandCopy": "unported",

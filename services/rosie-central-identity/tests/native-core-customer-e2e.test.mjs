@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
@@ -164,6 +164,26 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
         await page.waitForLoadState('networkidle');
         assert.equal(successfulQueries.size,23,'all dashboard and progress ribbon reads must succeed against fresh PostgreSQL');
         if (process.env.NATIVE_CORE_SCREENSHOT) await page.screenshot({path:process.env.NATIVE_CORE_SCREENSHOT,animations:'disabled'});
+        const recoveryEmail='reset@fixture.example';
+        const {user:recoveryUser}=await enrollment.auth.api.createUser({body:{email:recoveryEmail,name:'Reset fixture',
+          password:randomBytes(30).toString('base64url'),role:'user',data:{emailVerified:true}}});
+        const token=randomBytes(32).toString('base64url');
+        const digest=createHash('sha256').update('reset-password:'+token).digest('base64url');
+        await pool.query('INSERT INTO verification(id,identifier,value,"expiresAt") VALUES($1,$2,$3,now()+interval \'15 min\')',
+          [randomBytes(18).toString('hex'),digest,recoveryUser.id]);
+        const resetPage=await browser.newPage();
+        await resetPage.goto(browserOrigin+'/reset-password?token='+token);
+        const newPassword=randomBytes(24).toString('base64url');
+        await resetPage.locator('#password').fill('short');
+        assert.equal(await resetPage.locator('#password').evaluate(field=>field.validity.tooShort),true);
+        await resetPage.locator('#password').fill(newPassword);
+        await resetPage.locator('#confirm').fill(newPassword);
+        const resetResponse=resetPage.waitForResponse(response=>new URL(response.url()).pathname==='/native/auth/reset-password');
+        await resetPage.locator('form button[type=submit]').click();
+        assert.equal((await resetResponse).status(),200,'the original email link must complete the native password reset');
+        await resetPage.waitForURL('**/login');
+        const secondUse=await browserIdentity.auth.api.resetPassword({body:{token,newPassword},asResponse:true});
+        assert.equal(secondUse.status,400,'a consumed email reset token must be rejected');
       } finally { await browser.close(); }
     }
     for (const [user, role, name, page, mode] of [[tester,'user','tester','/customer/home','customer'],[admin,'admin','administrator','/dashboard','application']]) {
