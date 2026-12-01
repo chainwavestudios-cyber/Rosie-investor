@@ -7,6 +7,7 @@ import {gmailCallbackPath,gmailConnectPath} from './customer-enrollment/gmail-co
 import {acceptedBrowserHost} from './native-host-config.mjs';
 import {isPersonalGooglePath} from './exact-google-personal/google.mjs';
 import {isCoreMcpPath} from './core-mcp/index.mjs';
+import {isCctasPath} from './cctas/http.mjs';
 
 const browserPaths = new Set([
   '/', '/dashboard', '/admin', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
@@ -55,7 +56,7 @@ export function createIdentityServer(env = process.env) {
     return;
   }
   if (path === '/native' || path.startsWith('/native/') || path === gmailConnectPath || path === gmailCallbackPath || isPersonalGooglePath(path) ||
-      isCoreMcpPath(path) || serveRecoveredCore) {
+      isCoreMcpPath(path) || isCctasPath(path) || serveRecoveredCore) {
     if (nativeOperator) {
       await nativeOperator(request, response);
       return;
