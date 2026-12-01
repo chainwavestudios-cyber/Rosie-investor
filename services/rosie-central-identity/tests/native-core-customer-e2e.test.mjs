@@ -3,6 +3,7 @@ import { createHmac, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import http from 'node:http';
+import {createRequire} from 'node:module';
 import test from 'node:test';
 import pg from 'pg';
 import { createNativeCoreApplication } from '../native-core-application.mjs';
@@ -64,6 +65,12 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     t.after(() => pool.end());
     const empty = await pool.query("select count(*) as n from information_schema.tables where table_schema='public'");
     assert.equal(empty.rows[0].n, '0', 'requires a fresh, dedicated local database');
+    let handler;
+    const server = http.createServer((incoming,outgoing) => handler(incoming,outgoing));
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const endpoint = 'http://127.0.0.1:' + server.address().port;
     const secret = randomBytes(48).toString('hex');
     const enrollment = createNativeIdentityWithPool(pool, secret, origin);
     await migrateNativeOperator(enrollment);
@@ -83,12 +90,16 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     assert.deepEqual(sessionRole.rows[0], {current_user: 'rosie_iam_runtime', can_grant_seat: false});
     const identity = createNativeIdentityWithPool(runtime, secret, origin);
 
-    const application = createNativeCoreApplication({identity, origin});
-    const server = http.createServer(createNativeOperatorHandler({identity, origin, coreApplication: application}));
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    t.after(() => new Promise(resolve => server.close(resolve)));
-    const endpoint = 'http://127.0.0.1:' + server.address().port;
+    let exactPool;
+    if (process.env.NATIVE_CORE_DATA_FIXTURE) {
+      const db = new URL(process.env.NATIVE_CORE_DATA_FIXTURE);
+      assert.equal(db.host,database.host);
+      assert.equal(db.pathname,'/rosie_core_native_staging');
+      exactPool = new pg.Pool({connectionString:db.href,options:'-c role=rosie_core_exact_reader -c default_transaction_read_only=on'});
+      t.after(()=>exactPool.end());
+    }
+    const application = createNativeCoreApplication({identity, exactPool, origin});
+    handler = createNativeOperatorHandler({identity, origin, coreApplication: application});
 
     async function enrollAndSignIn(role, tenant, workspace) {
       const email = role + '@fixture.example';
@@ -108,7 +119,7 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
       const session = await request('/native/session');
       assert.equal(session.status, 200);
       assert.equal((await session.json()).grant, role);
-      return {request, subject: user.id};
+      return {request, subject: user.id, email, password, totpSeed:secret};
     }
 
     const first = 'qa-native-core-staging';
@@ -116,6 +127,56 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     await pool.query("insert into native_core_customer_announcement(tenant_id,audience_key,title,message,status,publish_at) values ($1,'all','Tester announcement','First tenant only','published',now()),($2,'all','Administrator announcement','Second tenant only','published',now())", [first,second]);
     const tester = await enrollAndSignIn('tester', first, 'warroom-qa-staging');
     const admin = await enrollAndSignIn('administrator', second, 'other-workspace');
+    if (process.env.NATIVE_CORE_BROWSER_PACKAGE) {
+      assert.ok(exactPool);
+      let browserHandler;
+      const browserServer = http.createServer((req,res)=>browserHandler(req,res));
+      browserServer.listen(0,'127.0.0.1');
+      await once(browserServer,'listening');
+      t.after(()=>new Promise(resolve=>browserServer.close(resolve)));
+      const browserOrigin = 'http://127.0.0.1:'+browserServer.address().port;
+      const browserIdentity = createNativeIdentityWithPool(runtime,secret,browserOrigin);
+      browserHandler = createNativeOperatorHandler({identity:browserIdentity,origin:browserOrigin,
+        coreApplication:createNativeCoreApplication({identity:browserIdentity,origin:browserOrigin,exactPool})});
+      const {chromium} = createRequire(process.env.NATIVE_CORE_BROWSER_PACKAGE)('playwright');
+      const browser = await chromium.launch({headless:true,executablePath:process.env.CORE_UI_BROWSER});
+      try {
+        const page = await browser.newPage({viewport:{width:1440,height:900}});
+        page.setDefaultTimeout(15000);
+        const successfulQueries = new Set();
+        page.on('response',response=>{
+          const match = new URL(response.url()).pathname.match(/^\/native\/exact-api\/entities\/(\w+)\/query$/);
+          if (match && response.ok()) successfulQueries.add(match[1]);
+        });
+        await page.goto(browserOrigin+'/admin/login');
+        await page.locator('#email').fill(admin.email);
+        await page.locator('#password').fill(admin.password);
+        await page.locator('form button[type=submit]').click();
+        await page.waitForURL('**/auth/mfa?**');
+        await page.locator('input[autocomplete="one-time-code"]').first().fill(totp(admin.totpSeed));
+        await page.waitForURL('**/dashboard');
+        await page.getByRole('heading',{name:/Rosie Core Command Center/i}).waitFor();
+        await page.waitForLoadState('networkidle');
+        assert.equal(successfulQueries.size,23,'all dashboard and progress ribbon reads must succeed against fresh PostgreSQL');
+        if (process.env.NATIVE_CORE_SCREENSHOT) await page.screenshot({path:process.env.NATIVE_CORE_SCREENSHOT,animations:'disabled'});
+      } finally { await browser.close(); }
+    }
+    for (const [user, role, name, page, mode] of [[tester,'user','tester','/customer/home','customer'],[admin,'admin','administrator','/dashboard','application']]) {
+      const who = await user.request('/native/exact-api/auth/me');
+      assert.equal(who.status,200);
+      assert.deepEqual(await who.json(),{id:user.subject,email:name+'@fixture.example',full_name:name,email_verified:true,role});
+      const html = await (await user.request(page)).text();
+      const script = html.match(/<script[^>]+src="(\/exact-assets\/[^"]+)"/)?.[1];
+      assert.ok(script?.startsWith('/exact-assets/'+mode+'/'));
+      assert.equal((await user.request(script)).status,200);
+      if (mode === 'application') assert.equal((await tester.request(script)).status,403);
+      const account = await user.request('/native/exact-api/functions/coreCustomerHome',{});
+      assert.equal(account.status,200);
+      const data = await account.json();
+      assert.equal(data.news.length,1);
+      assert.equal(data.news[0].title, name === 'tester' ? 'Tester announcement':'Administrator announcement');
+      assert.equal((await user.request('/native/exact-api/functions/coreUiCompositionCatalog',{})).status,200);
+    }
     for (const [actor,tenant,other,title,foreignTitle] of [
       [tester,first,second,'Tester announcement','Administrator announcement'],
       [admin,second,first,'Administrator announcement','Tester announcement'],
@@ -151,6 +212,8 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     assert(body.includes('<dt>Active</dt><dd>1</dd>'));
     assert(!body.includes(first));
     await pool.query('update native_core_customer_staging_access set revoked_at=now() where subject=$1', [tester.subject]);
+    assert.equal((await tester.request('/native/exact-api/auth/me')).status,403);
+    assert.equal((await tester.request('/customer/home')).status,403);
     assert.equal((await tester.request(account)).status, 403);
     assert.equal((await tester.request('/native/operations/preview')).status, 403);
     assert.equal((await tester.request('/native/auth/sign-out', {})).status, 200);

@@ -1,0 +1,23 @@
+<Rive version="1" kind="fragment">
+ <Artboard defaultStateMachineId="0:7" styleId="0:5" width="520" height="520" name="Rosie Core Orbit" id="0:2">
+  <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+  <Fill name="Background"><SolidColor colorValue="FF06111D" name="Color"/></Fill>
+  <Ellipse x="260" y="260" width="395" height="395" name="Outer Halo" id="0:20">
+   <Fill name="Glow"><SolidColor colorValue="1829D9F3"/></Fill>
+   <Stroke name="Edge" thickness="4"><SolidColor colorValue="FF32D9F3"/></Stroke>
+  </Ellipse>
+  <Ellipse x="260" y="260" width="300" height="300" name="Middle Ring" id="0:21">
+   <Fill name="Blue glass"><SolidColor colorValue="FF0B1E30"/></Fill>
+   <Stroke name="Cyan rim" thickness="7"><SolidColor colorValue="FF5AE9F4"/></Stroke>
+  </Ellipse>
+  <Ellipse x="260" y="260" width="212" height="212" name="Core Jewel" id="0:22">
+   <Fill name="Gem"><SolidColor colorValue="FF176D87"/></Fill>
+   <Stroke name="Inner rim" thickness="3"><SolidColor colorValue="FFB2F8FF"/></Stroke>
+  </Ellipse>
+  <Ellipse x="260" y="260" width="75" height="75" name="Heart" id="0:23">
+   <Fill name="Heart glow"><SolidColor colorValue="FFB5FFFF"/></Fill>
+  </Ellipse>
+  <StateMachine name="Core Pulse" id="0:7"><StateMachineLayer name="Pulse" id="0:8"><AnyState x="200" y="-120"/><ExitState x="400" y="-120"/><EntryState><StateTransition stateToId="0:12"/></EntryState><AnimationState x="200" animationId="0:6" id="0:12"/></StateMachineLayer></StateMachine>
+  <LinearAnimation duration="60" name="Gentle Pulse" id="0:6"/>
+ </Artboard>
+</Rive>

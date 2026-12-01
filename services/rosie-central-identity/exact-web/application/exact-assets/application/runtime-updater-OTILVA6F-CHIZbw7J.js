@@ -1,0 +1,1 @@
+import"./runtime-chunk-KPOUV3HD-C-AaP6Gt.js";import{D as e,Dt as t,Ft as n,R as r,d as i,g as a,p as o}from"./runtime-chunk-X6EIDOWS-sJ4ROAY_.js";export{a as updateAllMaterials,n as updateDocumentSchema,t as updateLibSchema,o as updateMaterialSchema,r as updateObjectStateRec,e as updateObjectsSchema,i as updateTextValues};

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { nativeOperatorService } from './native-operator-service.mjs';
+import {isExactSitePath} from './exact-site.mjs';
 
 const browserPaths = new Set([
   '/', '/dashboard', '/admin', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
@@ -23,7 +24,13 @@ export function createIdentityServer(env = process.env) {
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('X-Content-Type-Options', 'nosniff');
 
-  if (path === '/native' || path.startsWith('/native/')) {
+  const serveRecoveredCore = env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true' && isExactSitePath(path);
+  if (serveRecoveredCore && readOnly && (request.url || '/').split('?')[0] !== path && !path.startsWith('//')) {
+    response.writeHead(308,{Location:path + new URL(request.url,'http://localhost').search});
+    response.end();
+    return;
+  }
+  if (path === '/native' || path.startsWith('/native/') || serveRecoveredCore) {
     if (nativeOperator) {
       await nativeOperator(request, response);
       return;

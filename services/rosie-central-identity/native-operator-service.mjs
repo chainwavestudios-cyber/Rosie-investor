@@ -48,7 +48,21 @@ export function nativeOperatorService(env = process.env) {
       console.error('native_core_operations_readback_unavailable');
     }
   }
-  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, origin: nativeOrigin }) : null;
+  let exactPool;
+  if (coreEnabled && env.ROSIE_NATIVE_EXACT_DATABASE_URL) {
+    try {
+      const url = new URL(env.ROSIE_NATIVE_EXACT_DATABASE_URL);
+      if (url.protocol !== 'postgresql:' || url.pathname !== '/rosie_core_native_staging' ||
+          url.hostname !== env.ROSIE_NATIVE_EXACT_NEON_HOST || !url.hostname.endsWith('.neon.tech') ||
+          url.username !== 'rosie_core_exact_reader' || !url.password || url.search !== '?sslmode=verify-full' || url.hash || url.port) {
+        throw new Error('invalid_exact_database');
+      }
+      exactPool = new pg.Pool({connectionString:url.href,max:3,connectionTimeoutMillis:4000,statement_timeout:3000,options:'-c default_transaction_read_only=on'});
+    } catch {
+      console.error('native_core_exact_database_unavailable');
+    }
+  }
+  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, origin: nativeOrigin }) : null;
   return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication });
 }
 
@@ -128,6 +142,16 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       let body;
       const rcisPost = method === 'POST' && url.pathname === rolesPath && requestHeaders.get('origin') === origin;
       const warRoomPost = method === 'POST' && url.pathname === '/native/war-room/command' && requestHeaders.get('origin') === origin;
+      if (method === 'POST' && url.pathname.startsWith('/native/exact-api/') && requestHeaders.get('origin') === origin) {
+        const chunks = [];
+        let length = 0;
+        for await (const part of incoming.iterator({destroyOnReturn:false})) {
+          length += part.length;
+          if (length > 65536) { response = denied(413,'payload_too_large'); incoming.resume(); break; }
+          chunks.push(part);
+        }
+        if (!response) body = Buffer.concat(chunks);
+      }
       const streamPost = rcisPost || warRoomPost;
       if (streamPost) body = Readable.toWeb(incoming);
       if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
@@ -223,7 +247,7 @@ function loginPage(showCustomerHome = false) {
 <label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
 <form id="setup" hidden><label>Confirm password<input id="setup-password" type="password" required autocomplete="current-password"></label><button>Set up authenticator</button></form>
 <form id="totp" hidden><p id="setup-key" hidden></p><label>Authenticator code<input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label><button>Verify code</button></form>
-${showCustomerHome ? '<p><a id="operations" href="/native/operations" hidden>Core operations dashboard</a></p><p><a id="preview" href="/native/operations/preview" hidden>Core architecture preview</a></p><p><a id="customer-home" href="/native/customer/home" hidden>Customer Home</a></p>' : ''}
+${showCustomerHome ? '<p><a id="operations" href="/dashboard" hidden>Core operations dashboard</a></p><p><a id="customer-home" href="/customer/home" hidden>Customer Home</a></p>' : ''}
 <p><a id="agent-messages" href="/native/roles" hidden>Agent messages</a></p>
 <button id="sign-out" type="button" hidden>Sign out</button><output id="notice" role="status"></output></main>
 <script nonce="${nonce}">(${loginClient.toString()})();</script></html>`, { headers: { ...noStore,

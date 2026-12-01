@@ -3,16 +3,20 @@ import { normalizeMission, previewMission, reject } from './warroom-command/miss
 import { missionTemplates } from './warroom-command/templates.mjs';
 import { customerRoute, hasWarRoomSeat, isCustomerRoute } from './core/customer-routes.mjs';
 import {isOperationsPath, operationsAccessError, operationsRoute} from './core-operations.mjs';
+import {isExactSitePath, serveExactSite} from './exact-site.mjs';
+import {handleExactApi} from './exact-server/router.mjs';
+import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 
 const warRoom = '/native/war-room';
-export const isNativeCoreApplicationPath = path => isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
+export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isExactSitePath(path) ||
+  isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 const deny = (status, error) => Response.json({ ok: false, error }, { status, headers });
 
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
-export function createNativeCoreApplication({ identity, commandPool, operationsPool, origin }) {
+export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, origin }) {
   async function resolveAccess(request) {
     const actor = await identity.getOperator(request);
     if (!actor?.active || actor.environment !== 'staging') return null;
@@ -27,10 +31,41 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
   return async function nativeCoreApplication(request) {
     const url = new URL(request.url);
     if (url.origin !== origin) return deny(403, 'native_origin_required');
-    if (request.method !== 'GET' && !(request.method === 'POST' && url.pathname === `${warRoom}/command`)) {
-      return deny(405, 'core_staging_read_only');
-    }
     try {
+      if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess);
+      if (url.pathname.startsWith('/native/exact-api/')) {
+        if (request.method === 'POST' && request.headers.get('origin') !== origin) return deny(403,'native_origin_required');
+        const apiPath = url.pathname.slice('/native/exact-api/'.length);
+        if (apiPath === 'auth/settings' || apiPath === 'app/public-settings') {
+          if (request.method !== 'GET') return deny(405,'method_not_allowed');
+          const settings = {enable_google_login:false,enable_username_password:true,enable_sso_login:false};
+          return Response.json(apiPath === 'auth/settings' ? {auth_config:settings} :
+            {id:'6aeabe88ef37542746e10df3',public_settings:{name:'Rosie Core',auth_config:settings}}, {headers});
+        }
+        const current = await resolveAccess(request);
+        if (apiPath === 'backup') {
+          if (request.method !== 'POST') return deny(405,'method_not_allowed');
+          if (!current) return deny(401,'native_core_session_required');
+          if (!current.access || current.actor.grant !== 'administrator') return deny(403,'core_administrator_required');
+          return deny(501,'native_backup_export_unavailable');
+        }
+        if (apiPath === 'auth/me') {
+          if (request.method !== 'GET') return deny(405,'method_not_allowed');
+          if (!current) return deny(401,'native_core_session_required');
+          if (!current.access) return deny(403,'native_core_customer_grant_required');
+          const {rows} = await identity.pool.query('SELECT id,email,name FROM public."user" WHERE id=$1 AND "emailVerified" AND banned IS NOT TRUE',[current.actor.subject]);
+          if (rows.length !== 1) return deny(403,'native_core_verified_identity_required');
+          const {id,email,name} = rows[0];
+          return Response.json({id,email,full_name:name,email_verified:true,role:current.actor.grant === 'administrator' ? 'admin' : 'user'},{headers});
+        }
+        const context = {origin,actor:current?.actor,access:current?.access};
+        if (apiPath === 'functions/coreCustomerHome') return await handleExactCustomerHome({request,...context,pool:identity.pool});
+        const result = await handleExactApi(request,{...context,pool:exactPool});
+        if (result) return result;
+        if (apiPath === 'auth/register' || apiPath === 'auth/resend-otp' || apiPath === 'auth/verify-otp') return deny(403,'staging_enrollment_is_invitation_only');
+        return deny(501,'operation_unavailable_in_native_staging');
+      }
+      if (request.method !== 'GET' && !(request.method === 'POST' && url.pathname === `${warRoom}/command`)) return deny(405,'core_staging_read_only');
       const current = await resolveAccess(request);
       if (isOperationsPath(url.pathname)) {
         if (!current) return operationsAccessError(url.pathname, 401);
