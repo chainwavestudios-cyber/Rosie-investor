@@ -4,7 +4,7 @@ import {once} from 'node:events';
 import {generateKeyPair,SignJWT} from 'jose';
 import test from 'node:test';
 import {createCoreMcp} from '../core-mcp/index.mjs';
-import {chatgptClient,verifyChatGPTAssertion} from '../core-mcp/oauth.mjs';
+import {chatgptClient,chatgptRedirect,verifyChatGPTAssertion} from '../core-mcp/oauth.mjs';
 import {createNativeOperatorHandler} from '../native-operator-service.mjs';
 
 const origin='https://core.rosieai.tech';
@@ -25,6 +25,12 @@ test('MCP discovery is public but search and fetch require a scoped Core OAuth t
     accept:'application/json, text/event-stream',...headers},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}));
   const metadata=await (await mcp(new Request(origin+'/.well-known/oauth-protected-resource/mcp'))).json();
   assert.equal(metadata.resource,resource);
+  const request=new URLSearchParams({response_type:'code',client_id:chatgptClient,redirect_uri:chatgptRedirect,scope:'offline_access core.read',
+    code_challenge:'x'.repeat(43),code_challenge_method:'S256',resource,state:'chatgpt-fixture',ui_locales:'en-US'});
+  const browserMcp=createCoreMcp({origin,secret:'local-fixture-only',identity:{...identity,getOperator:async()=>null},exactPool});
+  const consent=await browserMcp(new Request(resource+'/oauth/authorize?'+request));
+  assert.equal(consent.status,200);
+  assert.match(await consent.text(),/Continue to Core sign-in/);
   const initialize=await wireJson(await rpc('initialize',{protocolVersion:'2025-11-25',clientInfo:{name:'Rosie test',version:'1'},capabilities:{}}));
   assert.equal(initialize.result.serverInfo.name,'rosie-core');
   const list=await wireJson(await rpc('tools/list',{}));

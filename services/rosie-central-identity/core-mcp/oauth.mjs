@@ -44,7 +44,9 @@ export async function verifyChatGPTAssertion(assertion,audience,keys=jwks) {
 }
 
 function cleanAuthorize(params,resource) {
-  if([...params.keys()].some(key=>!selected.includes(key)||params.getAll(key).length!==1)) return null;
+  if([...params.keys()].some(key=>(!selected.includes(key)&&key!=='ui_locales')||params.getAll(key).length!==1)) return null;
+  const locales=params.get('ui_locales');
+  if(locales!==null&&(locales.length>100||!/^[A-Za-z0-9-]+(?: [A-Za-z0-9-]+)*$/.test(locales)))return null;
   if(params.get('client_id')!==chatgptClient || params.get('redirect_uri')!==chatgptRedirect) return null;
   const requested=(params.get('scope')??scope).trim().split(/ +/);
   if(!requested.includes(scope)||new Set(requested).size!==requested.length||requested.some(s=>s!==scope&&s!=='offline_access')) return null;
