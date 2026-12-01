@@ -536,7 +536,7 @@ export const functionPorts = {
   "coreUiLiveKitSession": "unported",
   "coreUiVendorAssets": "partial-admin-list",
   "coreVipPatchCases": "unported",
-  "coreVipSupportReadiness": "unported",
+  "coreVipSupportReadiness": "partial-admin-readiness",
   "coreVipVoiceToken": "unported",
   "coreVoiceIqAccessStatus": "unported",
   "coreVoiceIqApiV1": "unported",

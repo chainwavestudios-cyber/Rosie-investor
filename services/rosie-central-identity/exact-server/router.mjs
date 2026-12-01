@@ -9,6 +9,7 @@ import {handleRebuildService} from '../exact-rebuild-services/services.mjs';
 import {handleBrandStudio} from '../exact-brand-studio/brand-studio.mjs';
 import { documentRead, requireRevisionKey } from '../exact-catalog-read/library.mjs';
 import {handleProviderVault} from './provider-vault.mjs';
+import {handleVipReadiness} from './vip-support-readiness.mjs';
 
 const root = '/native/exact-api/';
 const historicalInventorySizes=Object.freeze({CoreApplication:20,CoreInfrastructureNode:21,CoreIntegrationEdge:80});
@@ -187,6 +188,8 @@ export async function handleExactApi(request, { origin, actor, access, pool, bra
       if (parts.length !== 2) reject('not_found');
       const context = {origin,actor,access,pool,brandPool,providerVault};
       const helpers = {reply,reject,jsonBody,requireAdministrator};
+      const vip=await handleVipReadiness(name,request,context,helpers);
+      if(vip)return vip;
       const subscriptions = await handleSubscriptions(name,request,context,helpers);
       if (subscriptions) return subscriptions;
       const vault = await handleProviderVault(name,request,context,helpers);
