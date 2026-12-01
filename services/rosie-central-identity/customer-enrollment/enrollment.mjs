@@ -2,6 +2,7 @@ import {createHmac,randomBytes,randomInt} from 'node:crypto';
 import nodemailer from 'nodemailer';
 import {acceptanceHost,assertAcceptanceRuntime,nativeHostProfile} from '../native-host-config.mjs';
 import {renderClientAddress} from './peer.mjs';
+import {gmailRegistrationMailer} from './gmail.mjs';
 
 const prefix='/native/exact-api/auth/';
 const cookieName='__Host-rosie-acceptance-enrollment';
@@ -17,13 +18,23 @@ const emailPattern=/^[A-Za-z0-9.!#$%&'*+\/=?^_{}`|~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z
 const validPassword=password=>typeof password==='string' && password.length>=14 && password.length<=128;
 
 export function registrationMailer(env) {
+  if (env.ROSIE_SIGNUP_GMAIL_FROM) {
+    const gmail = gmailRegistrationMailer(env);
+    return gmail && (({email,code})=>gmail({email, ...verificationMessage(code)}));
+  }
   const host=env.ROSIE_SMTP_HOST,from=env.ROSIE_SMTP_FROM,user=env.ROSIE_SMTP_USER,pass=env.ROSIE_SMTP_PASSWORD;
   const port=Number(env.ROSIE_SMTP_PORT||587);
   if (!host || !from || !user || !pass || ![465,587].includes(port)) return null;
   const transporter=nodemailer.createTransport({host,port,secure:port===465,requireTLS:port!==465,
     connectionTimeout:5000,socketTimeout:10000,auth:{user,pass},tls:{minVersion:'TLSv1.2'}});
-  return ({email,code})=>transporter.sendMail({from,to:{address:email,name:''},subject:'Verify your Rosie Core email',
-    text:'Your Rosie Core verification code is '+code+'. Enter it in the browser where you started registration within 10 minutes. If you did not request this code, you can ignore this email.'});
+  return ({email,code})=>transporter.sendMail({from,to:{address:email,name:''},...verificationMessage(code)});
+}
+
+function verificationMessage(code) {
+  return {
+    subject:'Verify your Rosie Core email',
+    text:'Your Rosie Core verification code is '+code+'. Enter it in the browser where you started registration within 10 minutes. If you did not request this code, you can ignore this email.',
+  };
 }
 
 export function createCustomerEnrollment({env,identity,deliver}) {

@@ -5,6 +5,7 @@ import { customerRoute, hasWarRoomSeat, isCustomerRoute } from './core/customer-
 import {isOperationsPath, operationsAccessError, operationsRoute} from './core-operations.mjs';
 import {isExactSitePath, serveExactSite} from './exact-site.mjs';
 import {handleExactApi} from './exact-server/router.mjs';
+import {providerVaultStatus} from './exact-server/provider-vault.mjs';
 import {handlePublicBrand,isPublicBrandPath} from './exact-rebuild-brand/public-brand.mjs';
 import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
@@ -23,6 +24,7 @@ const deny = (status, error) => Response.json({ ok: false, error }, { status, he
 // Tenant and seat scope is re-read from Core on every application request.
 export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env, deliverRegistrationCode }) {
   const enrollment=createCustomerEnrollment({env,identity,deliver:deliverRegistrationCode});
+  const providerVault = enrollment ? providerVaultStatus(env, env.RENDER_SERVICE_ID) : null;
   const testerContext = enrollment && {
     origin,
     pool: identity.pool,
@@ -101,7 +103,7 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
         }
         const context = {origin,actor:current?.actor,access:current?.access};
         if (apiPath === 'functions/coreCustomerHome') return await handleExactCustomerHome({request,...context,pool:identity.pool});
-        const result = await handleExactApi(request,{...context,pool:exactPool,brandPool});
+        const result = await handleExactApi(request,{...context,pool:exactPool,brandPool,providerVault});
         if (result) return result;
         if (apiPath === 'auth/register' || apiPath === 'auth/resend-otp' || apiPath === 'auth/verify-otp') return deny(403,'staging_enrollment_is_invitation_only');
         return deny(501,'operation_unavailable_in_native_staging');

@@ -499,7 +499,7 @@ export const functionPorts = {
   "coreProductBibleIntake": "unported",
   "coreProviderAuthProbe": "unported",
   "coreProviderDirectory": "public-read",
-  "coreProviderVaultStatus": "unported",
+  "coreProviderVaultStatus": "admin-read",
   "corePublicBrand": "public-read",
   "coreReceiptAuditOutbox": "unported",
   "coreRosieLiveIntelligence": "unported",
