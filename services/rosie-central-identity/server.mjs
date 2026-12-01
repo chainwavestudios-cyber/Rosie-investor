@@ -2,6 +2,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { nativeOperatorService } from './native-operator-service.mjs';
 import {isExactSitePath} from './exact-site.mjs';
+import {isPublicBrandPath} from './exact-rebuild-brand/public-brand.mjs';
 
 const browserPaths = new Set([
   '/', '/dashboard', '/admin', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
@@ -35,7 +36,8 @@ export function createIdentityServer(env = process.env) {
     response.end();
     return;
   }
-  const serveRecoveredCore = env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true' && isExactSitePath(path);
+  const serveRecoveredCore = env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true' &&
+    (isExactSitePath(path) || isPublicBrandPath(path) || path.startsWith('/core-brand-assets/'));
   if (serveRecoveredCore && readOnly && (request.url || '/').split('?')[0] !== path && !path.startsWith('//')) {
     response.writeHead(308,{Location:path + new URL(request.url,'http://localhost').search});
     response.end();

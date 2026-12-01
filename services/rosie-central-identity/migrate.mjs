@@ -1,8 +1,11 @@
-import { createNativeIdentity, nativeServiceId } from './native-operator-auth.mjs';
+import { createNativeIdentity } from './native-operator-auth.mjs';
+import {acceptanceHost,acceptanceReadinessSql,assertAcceptanceRuntime,nativeHostProfile} from './native-host-config.mjs';
 
 // On the native host, migrations are applied under a separate database owner.
 // The startup command checks readiness using only the restricted runtime role.
-if (process.env.RENDER_SERVICE_ID === nativeServiceId) {
+const profile=nativeHostProfile(process.env);
+if (profile) {
+  if(profile===acceptanceHost)assertAcceptanceRuntime(process.env);
   if (process.env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED !== 'true') {
     throw new Error('native_identity_required_on_staging');
   }
@@ -13,6 +16,8 @@ if (process.env.RENDER_SERVICE_ID === nativeServiceId) {
       throw new Error('native_runtime_database_or_role_mismatch');
     }
     await identity.pool.query('SELECT subject FROM public.native_core_operator_grants LIMIT 0');
+    if(profile===acceptanceHost && !(await identity.pool.query(acceptanceReadinessSql)).rows[0]?.ready)
+      throw Error('acceptance_iam_readiness_failed');
     if (process.env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true') {
       await identity.pool.query('SELECT tenant_id FROM public.native_core_customer_staging_access LIMIT 0');
       await identity.pool.query('SELECT id FROM public.native_core_customer_announcement LIMIT 0');

@@ -3,7 +3,8 @@ import pg from 'pg';
 import { createNativeCoreApplication, isNativeCoreApplicationPath } from './native-core-application.mjs';
 import { coreSourceRevision } from './core/customer-routes.mjs';
 import { Readable } from 'node:stream';
-import { createNativeIdentity, nativeOrigin, nativeServiceId } from './native-operator-auth.mjs';
+import { createNativeIdentity, nativeOrigin } from './native-operator-auth.mjs';
+import {acceptanceHost,acceptanceReadinessSql,assertAcceptanceRuntime,nativeHostProfile} from './native-host-config.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
 
 const rolesPath = '/native/roles';
@@ -15,7 +16,10 @@ const json = (body, status = 200) => Response.json(body, { status, headers: noSt
 const denied = (status, error) => json({ ok: false, error }, status);
 
 export function nativeOperatorService(env = process.env) {
-  const enabled = env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED === 'true' && env.RENDER_SERVICE_ID === nativeServiceId;
+  const profile=nativeHostProfile(env);
+  if(profile===acceptanceHost)assertAcceptanceRuntime(env);
+  const origin=profile?.origin??nativeOrigin;
+  const enabled = env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED === 'true' && !!profile;
   const identity = enabled ? createNativeIdentity(env) : null;
   const coreEnabled = identity && env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true';
   let commandPool;
@@ -62,7 +66,16 @@ export function nativeOperatorService(env = process.env) {
       console.error('native_core_exact_database_unavailable');
     }
   }
-  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, origin: nativeOrigin }) : null;
+  let brandPool;
+  if (coreEnabled && env.ROSIE_NATIVE_BRAND_DATABASE_URL) {
+    const url = new URL(env.ROSIE_NATIVE_BRAND_DATABASE_URL);
+    if(url.protocol!=='postgresql:' || url.pathname!=='/rosie_core_native_staging' ||
+       url.hostname!==env.ROSIE_NATIVE_EXACT_NEON_HOST || !url.hostname.endsWith('.neon.tech') ||
+       url.username!=='rosie_core_brand_publisher' || !url.password || url.search!=='?sslmode=verify-full' || url.hash || url.port)
+      throw Error('invalid_brand_publisher_scope');
+    brandPool=new pg.Pool({connectionString:url.href,max:2,connectionTimeoutMillis:4000,statement_timeout:6000});
+  }
+  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin }) : null;
   async function checkApplicationDatabase() {
     if (!exactPool) return false;
     const {rows} = await exactPool.query(`SELECT current_database()='rosie_core_native_staging' AND current_user='rosie_core_exact_reader'
@@ -70,10 +83,12 @@ export function nativeOperatorService(env = process.env) {
       AND NOT has_schema_privilege(current_user,'rosie_core_entities','USAGE') AS ready`);
     return rows[0]?.ready === true;
   }
-  return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication,checkApplicationDatabase });
+  const checkIdentityDatabase = profile===acceptanceHost
+    ? async ()=>(await identity.pool.query(acceptanceReadinessSql)).rows[0]?.ready===true : null;
+  return createNativeOperatorHandler({ identity, origin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication,checkApplicationDatabase,checkIdentityDatabase });
 }
 
-export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,checkApplicationDatabase }) {
+export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,checkApplicationDatabase,checkIdentityDatabase }) {
   const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
     ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
       key: rcisKey, transport: rcisTransport }) : null;
@@ -82,6 +97,12 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     if (url.origin !== origin) return denied(403, 'native_origin_required');
     if (url.pathname === '/native/health' && request.method === 'GET') {
       if (!identity) return json({ ok: true, environment: 'staging', operator_login_enabled: false });
+      if (checkIdentityDatabase) {
+        const iamReady=await checkIdentityDatabase().catch(()=>false);
+        const coreReady=await checkApplicationDatabase().catch(()=>false);
+        return json({ok:iamReady&&coreReady,environment:'acceptance',operator_login_enabled:iamReady,
+          core_source_revision:coreSourceRevision,core_application_database_ready:coreReady}, iamReady&&coreReady?200:503);
+      }
       await identity.pool.query('SELECT subject FROM native_core_operator_grants LIMIT 0');
       return json({ ok: true, environment: 'staging', operator_login_enabled: true,
         ...(coreApplication ? {core_source_revision: coreSourceRevision,
@@ -194,7 +215,8 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     for (const [name, value] of response.headers) if (name !== 'set-cookie') outgoing.setHeader(name, value);
     const cookies = response.headers.getSetCookie();
     if (cookies.length) outgoing.setHeader('Set-Cookie', cookies);
-    outgoing.setHeader('Cache-Control', 'no-store');
+    if (!['/functions/corePublicBrand','/native/exact-api/functions/corePublicBrand'].includes((incoming.url || '').split('?')[0]) ||
+        !response.headers.has('cache-control')) outgoing.setHeader('Cache-Control', 'no-store');
     outgoing.writeHead(response.status);
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   };

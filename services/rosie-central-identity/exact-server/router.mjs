@@ -3,6 +3,9 @@ import { handleWorkflow } from './workflows.mjs';
 import { handleProgressRead } from '../exact-progress/progress.mjs';
 import { handleProgramRead } from '../exact-program/program.mjs';
 import { catalogFields } from '../exact-catalog-read/catalog-contracts.mjs';
+import {handleProductBible} from '../exact-rebuild-program/product-bible.mjs';
+import {handleRebuildService} from '../exact-rebuild-services/services.mjs';
+import {handleBrandStudio} from '../exact-brand-studio/brand-studio.mjs';
 import { documentRead, requireRevisionKey } from '../exact-catalog-read/library.mjs';
 
 const root = '/native/exact-api/';
@@ -168,7 +171,7 @@ async function publicCatalog(name, request) {
       intents:catalogs.intents, execution:{ auto_install:false, auto_purchase:false, auto_publish:false, requires_review:true } });
 }
 
-export async function handleExactApi(request, { origin, actor, access, pool } = {}) {
+export async function handleExactApi(request, { origin, actor, access, pool, brandPool } = {}) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith(root)) return null;
   const parts = url.pathname.slice(root.length).split('/');
@@ -179,8 +182,14 @@ export async function handleExactApi(request, { origin, actor, access, pool } = 
     const [kind, name, action] = parts;
     if (kind === 'functions') {
       if (parts.length !== 2) reject('not_found');
-      const context = {actor,access,pool};
+      const context = {actor,access,pool,brandPool};
       const helpers = {reply,reject,jsonBody,requireAdministrator};
+      const studio = await handleBrandStudio(name,request,context,helpers);
+      if (studio) return studio;
+      const gate = await handleProductBible(name,request,context,helpers);
+      if (gate) return gate;
+      const service = await handleRebuildService(name,request,context,helpers);
+      if (service) return service;
       const program = await handleProgramRead(kind, name, action, request, context, helpers);
       if (program) return program;
       const progress = await handleProgressRead(kind, name, action, request, context, helpers);

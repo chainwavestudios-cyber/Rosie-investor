@@ -1,14 +1,17 @@
 import { betterAuth } from 'better-auth';
 import { admin, twoFactor } from 'better-auth/plugins';
 import pg from 'pg';
+import {acceptanceHost,nativeHostProfile,recoveryHost} from './native-host-config.mjs';
 
-export const nativeOrigin = 'https://rosie-central-identity-staging.onrender.com';
-export const nativeServiceId = 'srv-dbqd98gae00c7382il90';
+export const nativeOrigin = recoveryHost.origin;
+export const nativeServiceId = recoveryHost.serviceId;
 const nativeOrg = 'rosie-core-internal';
 
 export function nativeIdentityConfig(env) {
   const url = new URL(env.ROSIE_NATIVE_IDENTITY_DATABASE_URL ?? '');
   const secret = env.ROSIE_NATIVE_IDENTITY_SECRET;
+  if (nativeHostProfile(env)===acceptanceHost &&
+      (url.hostname!==acceptanceHost.neonHost || url.username!=='rosie_iam_runtime')) throw Error('acceptance_identity_scope_invalid');
   if (url.protocol !== 'postgresql:' || url.pathname !== '/rosie_cloud_identity' ||
       !url.hostname.endsWith('.neon.tech') || url.hostname !== env.ROSIE_NATIVE_IDENTITY_NEON_HOST ||
       !url.username || !url.password || url.port || url.hash ||
@@ -21,18 +24,20 @@ export function nativeIdentityConfig(env) {
 export function createNativeIdentity(env = process.env) {
   const { databaseUrl, secret } = nativeIdentityConfig(env);
   const pool = new pg.Pool({ connectionString: databaseUrl, max: 4, connectionTimeoutMillis: 5000 });
-  return createNativeIdentityWithPool(pool, secret, nativeOrigin);
+  return createNativeIdentityWithPool(pool,secret,nativeHostProfile(env)?.origin??nativeOrigin);
 }
 
 export function createNativeIdentityWithPool(pool, secret, origin) {
+  const acceptance=origin===acceptanceHost.origin;
+  const issuer=acceptance?'Rosie Core Acceptance':'Rosie Core Staging';
   const auth = betterAuth({
-    appName: 'Rosie Core Staging',
+    appName: issuer,
     baseURL: origin,
     basePath: '/native/auth',
     trustedOrigins: [origin],
     secret,
     database: pool,
-    advanced: { cookiePrefix: 'rosie-native-staging', useSecureCookies: true,
+    advanced: { cookiePrefix: acceptance?'rosie-native-acceptance':'rosie-native-staging', useSecureCookies: true,
       defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: 'strict' } },
     emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: true,
       minPasswordLength: 14, revokeSessionsOnPasswordReset: true },
@@ -41,7 +46,7 @@ export function createNativeIdentityWithPool(pool, secret, origin) {
     session: { expiresIn: 3600, updateAge: 900, cookieCache: { enabled: false } },
     rateLimit: { enabled: true, storage: 'database', window: 60, max: 12,
       customRules: { '/sign-in/email': { window: 60, max: 5 }, '/two-factor/verify-totp': { window: 60, max: 5 } } },
-    plugins: [admin(), twoFactor({ issuer: 'Rosie Core Staging', skipVerificationOnEnable: false })],
+    plugins: [admin(), twoFactor({ issuer, skipVerificationOnEnable: false })],
   });
 
   async function getOperator(request, { allowMfaSetup = false } = {}) {

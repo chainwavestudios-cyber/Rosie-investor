@@ -2,10 +2,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { pathToFileURL } from 'node:url';
 import { createNativeIdentity } from './native-operator-auth.mjs';
 
-export async function migrateNativeOperator({ pool, auth }) {
-  const { runMigrations } = await getMigrations(auth.options);
-  await runMigrations();
-  await pool.query(`CREATE TABLE IF NOT EXISTS native_core_operator_grants (
+export const nativeOperatorTables=[`CREATE TABLE IF NOT EXISTS native_core_operator_grants (
     subject text PRIMARY KEY REFERENCES "user" (id),
     organization text NOT NULL CHECK (organization = 'rosie-core-internal'),
     role text NOT NULL CHECK (role IN ('administrator', 'tester')),
@@ -13,12 +10,16 @@ export async function migrateNativeOperator({ pool, auth }) {
     expires_at timestamptz NOT NULL,
     revoked_at timestamptz,
     CHECK (expires_at > created_at)
-  )`);
-  await pool.query(`CREATE TABLE IF NOT EXISTS native_core_mfa_sessions (
+  )`,`CREATE TABLE IF NOT EXISTS native_core_mfa_sessions (
     session_id text PRIMARY KEY REFERENCES "session" (id) ON DELETE CASCADE,
     subject text NOT NULL REFERENCES native_core_operator_grants (subject),
     verified_at timestamptz NOT NULL DEFAULT now()
-  )`);
+  )`];
+
+export async function migrateNativeOperator({ pool, auth }) {
+  const { runMigrations } = await getMigrations(auth.options);
+  await runMigrations();
+  for(const sql of nativeOperatorTables)await pool.query(sql);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

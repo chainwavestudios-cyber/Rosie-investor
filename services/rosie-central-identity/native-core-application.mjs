@@ -5,10 +5,13 @@ import { customerRoute, hasWarRoomSeat, isCustomerRoute } from './core/customer-
 import {isOperationsPath, operationsAccessError, operationsRoute} from './core-operations.mjs';
 import {isExactSitePath, serveExactSite} from './exact-site.mjs';
 import {handleExactApi} from './exact-server/router.mjs';
+import {handlePublicBrand,isPublicBrandPath} from './exact-rebuild-brand/public-brand.mjs';
+import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 
 const warRoom = '/native/war-room';
-export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isExactSitePath(path) ||
+export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isPublicBrandPath(path) ||
+  path.startsWith('/core-brand-assets/') || isExactSitePath(path) ||
   isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
@@ -16,7 +19,7 @@ const deny = (status, error) => Response.json({ ok: false, error }, { status, he
 
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
-export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, origin }) {
+export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin }) {
   async function resolveAccess(request) {
     const actor = await identity.getOperator(request);
     if (!actor?.active || actor.environment !== 'staging') return null;
@@ -32,6 +35,8 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     const url = new URL(request.url);
     if (url.origin !== origin) return deny(403, 'native_origin_required');
     try {
+      if (isPublicBrandPath(url.pathname)) return await handlePublicBrand(request,{pool:exactPool,origin});
+      if (url.pathname.startsWith('/core-brand-assets/')) return await serveBrandArtwork(request,resolveAccess);
       if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess);
       if (url.pathname.startsWith('/native/exact-api/')) {
         if (request.method === 'POST' && request.headers.get('origin') !== origin) return deny(403,'native_origin_required');
@@ -60,7 +65,7 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
         }
         const context = {origin,actor:current?.actor,access:current?.access};
         if (apiPath === 'functions/coreCustomerHome') return await handleExactCustomerHome({request,...context,pool:identity.pool});
-        const result = await handleExactApi(request,{...context,pool:exactPool});
+        const result = await handleExactApi(request,{...context,pool:exactPool,brandPool});
         if (result) return result;
         if (apiPath === 'auth/register' || apiPath === 'auth/resend-otp' || apiPath === 'auth/verify-otp') return deny(403,'staging_enrollment_is_invitation_only');
         return deny(501,'operation_unavailable_in_native_staging');
