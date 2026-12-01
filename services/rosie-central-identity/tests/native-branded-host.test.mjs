@@ -10,9 +10,21 @@ import {acceptanceIamStatements} from '../acceptance-iam-bootstrap.mjs';
 import {customerEnrollmentStatements} from '../customer-enrollment/migration.mjs';
 import {createNativeIdentityWithPool} from '../native-operator-auth.mjs';
 import {createIdentityServer} from '../server.mjs';
+import {personalGoogleFixture} from './personal-google-scenario.mjs';
+import {createPersonalGoogle,originalGoogleStartPath} from '../exact-google-personal/google.mjs';
 
 const provider=acceptanceHost.origin,brand=brandedCoreOrigin,host=o=>new URL(o).hostname;
 const enabled={RENDER_SERVICE_ID:acceptanceHost.serviceId,ROSIE_NATIVE_CORE_BRANDED_HOST_ENABLED:'true'};
+test('personal Google consent requires its own complete branded configuration before provider or database access',async()=>{
+  const configured=personalGoogleFixture().env;
+  for(const missing of Object.keys(configured)){
+    const env={...configured};delete env[missing];
+    const handle=createPersonalGoogle({env,pool:{query:assert.fail},resolveAdministrator:async()=>({allowed:true}),requestGoogle:assert.fail});
+    const response=await handle(new Request(brand+originalGoogleStartPath,{method:'POST',headers:{origin:brand,'content-type':'application/json'},body:'{"action":"start"}'}));
+    assert.equal(response.status,503,missing);
+    assert.equal((await response.json()).error,'core_google_oauth_configuration_incomplete');
+  }
+});
 test('brand is exact and opt-in on the attested acceptance service',()=>{
   assert.equal(acceptedBrowserHost(enabled,host(brand)),brand);
   assert.equal(acceptedBrowserHost(enabled,host(provider)),provider);
@@ -36,9 +48,11 @@ test('outer branded host and provider each issue isolated, same-origin native se
     for(const sql of [...initial,...customerEnrollmentStatements])await conn.query(sql);
     await conn.query('COMMIT');
     await conn.query(await readFile(new URL('../customer-enrollment/gmail-connection.sql',import.meta.url),'utf8'));
+    await conn.query(await readFile(new URL('../exact-google-personal/personal.sql',import.meta.url),'utf8'));
   }catch(error){await conn.query('ROLLBACK');throw error;}finally{conn.release();}
+  const personal=personalGoogleFixture();
   const environment={
-    ...enabled,RENDER_EXTERNAL_HOSTNAME:host(provider),RENDER_EXTERNAL_URL:provider,
+    ...enabled,...personal.env,RENDER_EXTERNAL_HOSTNAME:host(provider),RENDER_EXTERNAL_URL:provider,
     ROSIE_NATIVE_CORE_IDENTITY_ENABLED:'true',ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED:'true',
     ROSIE_NATIVE_IDENTITY_SECRET:randomBytes(48).toString('hex'),
     ROSIE_NATIVE_IDENTITY_NEON_HOST:acceptanceHost.neonHost,ROSIE_NATIVE_EXACT_NEON_HOST:acceptanceHost.neonHost,
@@ -63,6 +77,7 @@ test('outer branded host and provider each issue isolated, same-origin native se
   let server,disabled,mailCode;
   const realFetch=globalThis.fetch;
   globalThis.fetch=async(url,req)=>{
+    const personalResult=await personal.google(url,req);if(personalResult)return personalResult;
     if(url==='https://oauth2.googleapis.com/token') {
       const grant=req.body.get('grant_type');
       if(grant==='authorization_code')assert.equal(req.body.get('redirect_uri'),provider+'/connect-gmail/callback');
@@ -168,4 +183,5 @@ test('outer branded host and provider each issue isolated, same-origin native se
   const mfa=await staffCall('/native/auth/two-factor/verify-totp',{code});assert.equal(mfa.status,200,mfa.body);
   assert.equal((await staffCall('/native/session')).status,200);
   assert.equal((await staffCall('/dashboard')).status,200);
+  await personal.exercise({owner,subject:staff.user.id,httpCall,provider,jar,customerCookie:newSession});
 });

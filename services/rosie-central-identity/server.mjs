@@ -5,6 +5,7 @@ import {isExactSitePath} from './exact-site.mjs';
 import {isPublicBrandPath} from './exact-rebuild-brand/public-brand.mjs';
 import {gmailCallbackPath,gmailConnectPath} from './customer-enrollment/gmail-connection.mjs';
 import {acceptedBrowserHost} from './native-host-config.mjs';
+import {isPersonalGooglePath} from './exact-google-personal/google.mjs';
 
 const browserPaths = new Set([
   '/', '/dashboard', '/admin', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
@@ -52,7 +53,7 @@ export function createIdentityServer(env = process.env) {
     response.end();
     return;
   }
-  if (path === '/native' || path.startsWith('/native/') || path === gmailConnectPath || path === gmailCallbackPath || serveRecoveredCore) {
+  if (path === '/native' || path.startsWith('/native/') || path === gmailConnectPath || path === gmailCallbackPath || isPersonalGooglePath(path) || serveRecoveredCore) {
     if (nativeOperator) {
       await nativeOperator(request, response);
       return;

@@ -11,7 +11,8 @@ import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 import {createCustomerEnrollment} from './customer-enrollment/enrollment.mjs';
 import {createGmailConnection,gmailCallbackPath,gmailConnectPath,gmailConnectionUnavailable} from './customer-enrollment/gmail-connection.mjs';
-import {acceptanceHost,brandedCoreOrigin} from './native-host-config.mjs';
+import {acceptanceHost,brandedCoreEnabled,brandedCoreOrigin} from './native-host-config.mjs';
+import {createPersonalGoogle,isPersonalGooglePath} from './exact-google-personal/google.mjs';
 import {listCoreUsers} from './core/user-directory.mjs';
 import {customerProducts, handleTesterSeat} from './acceptance-tester-seat/seat.mjs';
 
@@ -19,7 +20,7 @@ const warRoom = '/native/war-room';
 const isGmailPath = path => path === gmailConnectPath || path === gmailCallbackPath;
 export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isPublicBrandPath(path) ||
   path.startsWith('/core-brand-assets/') || isExactSitePath(path) ||
-  isGmailPath(path) || isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
+  isGmailPath(path) || isPersonalGooglePath(path) || isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 const deny = (status, error) => Response.json({ ok: false, error }, { status, headers });
@@ -31,6 +32,17 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     createGmailConnection({env,pool:identity.pool,origin:acceptanceHost.origin});
   const enrollment=createCustomerEnrollment({env,identity,origin,deliver:deliverRegistrationCode,getGmailRefreshToken:gmail?.refreshToken});
   const providerVault = enrollment ? providerVaultStatus(env, env.RENDER_SERVICE_ID) : null;
+  const personalGoogle=env && brandedCoreEnabled(env) && origin===brandedCoreOrigin && createPersonalGoogle({
+    env,pool:identity.pool,resolveAdministrator:async request=>{
+      if(!request.headers.get('cookie'))return null;
+      const session=await identity.auth.api.getSession({headers:request.headers,query:{disableCookieCache:true}});
+      if(!session?.user?.id || session.session?.userId!==session.user.id)return null;
+      const current=await resolveAccess(request);
+      if(current?.actor?.subject!==session.user.id || current.actor.grant!=='administrator' || !current.actor.mfaReady || !current.access)
+        return {allowed:false};
+      return {allowed:true,sid:session.session.id,uid:session.user.id,tenant:current.access.tenant_id,
+        workspace:current.access.workspace_id,seat:current.access.seat_id};
+    }});
   const testerContext = enrollment && {
     origin,
     pool: identity.pool,
@@ -58,6 +70,7 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     const url = new URL(request.url);
     if (url.origin !== origin) return deny(403, 'native_origin_required');
     try {
+      if(isPersonalGooglePath(url.pathname))return personalGoogle?await personalGoogle(request):deny(404,'original_core_origin_required');
       if (isGmailPath(url.pathname)) {
         if (!enrollment) return deny(404, 'not_found');
         if(origin===brandedCoreOrigin) {

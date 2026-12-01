@@ -7,6 +7,7 @@ import { createNativeIdentity,createNativeIdentityWithPool, nativeOrigin } from 
 import {acceptanceHost,acceptanceReadinessSql,acceptedBrowserHost,assertAcceptanceRuntime,brandedCoreEnabled,brandedCoreOrigin,nativeHostProfile} from './native-host-config.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
 import {renderClientAddress} from './customer-enrollment/peer.mjs';
+import {originalGoogleStartPath} from './exact-google-personal/google.mjs';
 
 const rolesPath = '/native/roles';
 const enrollmentPath = '/native/auth/reset-password';
@@ -203,7 +204,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       let body;
       const rcisPost = method === 'POST' && url.pathname === rolesPath && requestHeaders.get('origin') === origin;
       const warRoomPost = method === 'POST' && url.pathname === '/native/war-room/command' && requestHeaders.get('origin') === origin;
-      if (method === 'POST' && url.pathname.startsWith('/native/exact-api/') && requestHeaders.get('origin') === origin) {
+      if (method === 'POST' && (url.pathname.startsWith('/native/exact-api/') || url.pathname===originalGoogleStartPath) && requestHeaders.get('origin') === origin) {
         const chunks = [];
         let length = 0;
         for await (const part of incoming.iterator({destroyOnReturn:false})) {
