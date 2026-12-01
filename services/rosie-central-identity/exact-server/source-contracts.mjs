@@ -489,7 +489,7 @@ export const functionPorts = {
   "coreManagedOAuthBootstrap": "unported",
   "coreManagedProviderGateway": "unported",
   "coreMarketingUnsubscribe": "unported",
-  "coreMasterSubscriptions": "unported",
+  "coreMasterSubscriptions": "partial-admin-list",
   "coreMasterTelemetry": "partial-admin-status",
   "coreMeetingIqBillingStatus": "unported",
   "coreMeetingIqBuyerStatus": "unported",

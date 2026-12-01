@@ -2,6 +2,7 @@ import { fieldTypes, readRules, functionPorts, catalogs } from './source-contrac
 import { handleWorkflow } from './workflows.mjs';
 import { handleProgressRead } from '../exact-progress/progress.mjs';
 import { handleProgramRead } from '../exact-program/program.mjs';
+import {handleSubscriptions} from '../exact-rebuild-services/subscriptions.mjs';
 import { catalogFields } from '../exact-catalog-read/catalog-contracts.mjs';
 import {handleProductBible} from '../exact-rebuild-program/product-bible.mjs';
 import {handleRebuildService} from '../exact-rebuild-services/services.mjs';
@@ -185,6 +186,8 @@ export async function handleExactApi(request, { origin, actor, access, pool, bra
       if (parts.length !== 2) reject('not_found');
       const context = {origin,actor,access,pool,brandPool,providerVault};
       const helpers = {reply,reject,jsonBody,requireAdministrator};
+      const subscriptions = await handleSubscriptions(name,request,context,helpers);
+      if (subscriptions) return subscriptions;
       const vault = await handleProviderVault(name,request,context,helpers);
       if (vault) return vault;
       const studio = await handleBrandStudio(name,request,context,helpers);
