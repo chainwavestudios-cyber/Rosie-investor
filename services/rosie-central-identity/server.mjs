@@ -34,7 +34,8 @@ export function createIdentityServer(env = process.env) {
   }
 
   if (readOnly && browserPaths.has(path)) {
-    response.writeHead(302, { Location: '/native/login' });
+    const destination = path === '/dashboard' || path === '/admin' ? '/native/operations' : '/native/login';
+    response.writeHead(302, { Location: destination });
     response.end();
     return;
   }

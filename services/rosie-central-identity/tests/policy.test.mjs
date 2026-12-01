@@ -44,6 +44,11 @@ test('browser entry points stay on native staging and retired identity APIs stay
   assert.equal(response.status,410);
   assert.equal((await response.json()).error,'retired_identity_service');
  }
+ for(const path of ['/dashboard','/admin']){
+  const response=await request(path);
+  assert.equal(response.status,302);
+  assert.equal(response.headers.get('location'),'/native/operations');
+ }
  assert.equal((await request('/login','POST')).status,410);
  assert.equal((await (await request('/health')).json()).mode,'native-staging');
  assert.equal((await request('/native/login')).status,503);

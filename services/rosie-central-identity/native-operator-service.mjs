@@ -33,7 +33,22 @@ export function nativeOperatorService(env = process.env) {
       console.error('native_core_command_readback_unavailable');
     }
   }
-  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, origin: nativeOrigin }) : null;
+  let operationsPool;
+  if (coreEnabled && env.ROSIE_NATIVE_OPERATIONS_DATABASE_URL) {
+    try {
+      const url = new URL(env.ROSIE_NATIVE_OPERATIONS_DATABASE_URL);
+      if (url.protocol !== 'postgresql:' || url.pathname !== '/rosie_core_native_staging' ||
+          url.hostname !== env.ROSIE_NATIVE_OPERATIONS_NEON_HOST || !url.hostname.endsWith('.neon.tech') ||
+          url.username !== 'rosie_core_ops_reader' || !url.password || url.search !== '?sslmode=verify-full' || url.hash || url.port) {
+        throw new Error('native_operations_database_scope_invalid');
+      }
+      operationsPool = new pg.Pool({connectionString:url.href, max:2, connectionTimeoutMillis:3500,
+        statement_timeout:3000, options:'-c default_transaction_read_only=on'});
+    } catch {
+      console.error('native_core_operations_readback_unavailable');
+    }
+  }
+  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, origin: nativeOrigin }) : null;
   return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication });
 }
 
@@ -208,7 +223,7 @@ function loginPage(showCustomerHome = false) {
 <label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
 <form id="setup" hidden><label>Confirm password<input id="setup-password" type="password" required autocomplete="current-password"></label><button>Set up authenticator</button></form>
 <form id="totp" hidden><p id="setup-key" hidden></p><label>Authenticator code<input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label><button>Verify code</button></form>
-${showCustomerHome ? '<p><a id="customer-home" href="/native/customer/home" hidden>Customer Home</a></p>' : ''}
+${showCustomerHome ? '<p><a id="operations" href="/native/operations" hidden>Core operations dashboard</a></p><p><a id="preview" href="/native/operations/preview" hidden>Core architecture preview</a></p><p><a id="customer-home" href="/native/customer/home" hidden>Customer Home</a></p>' : ''}
 <p><a id="agent-messages" href="/native/roles" hidden>Agent messages</a></p>
 <button id="sign-out" type="button" hidden>Sign out</button><output id="notice" role="status"></output></main>
 <script nonce="${nonce}">(${loginClient.toString()})();</script></html>`, { headers: { ...noStore,
@@ -230,6 +245,9 @@ function loginClient() {
     const current = await api('/native/session');
     const home = get('customer-home');
     if (home) home.hidden = current.status !== 200;
+    const operations = get('operations'), preview = get('preview');
+    if (operations) operations.hidden = current.status !== 200 || current.data.grant !== 'administrator';
+    if (preview) preview.hidden = current.status !== 200;
     login.hidden = current.status !== 401;
     signOut.hidden = current.status !== 200 && current.status !== 403;
     get('agent-messages').hidden = current.status !== 200;

@@ -2,16 +2,17 @@ import { createWarRoomCommandHandler } from './warroom-command/http.mjs';
 import { normalizeMission, previewMission, reject } from './warroom-command/mission.mjs';
 import { missionTemplates } from './warroom-command/templates.mjs';
 import { customerRoute, hasWarRoomSeat, isCustomerRoute } from './core/customer-routes.mjs';
+import {isOperationsPath, operationsAccessError, operationsRoute} from './core-operations.mjs';
 
 const warRoom = '/native/war-room';
-export const isNativeCoreApplicationPath = path => isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
+export const isNativeCoreApplicationPath = path => isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 const deny = (status, error) => Response.json({ ok: false, error }, { status, headers });
 
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
-export function createNativeCoreApplication({ identity, commandPool, origin }) {
+export function createNativeCoreApplication({ identity, commandPool, operationsPool, origin }) {
   async function resolveAccess(request) {
     const actor = await identity.getOperator(request);
     if (!actor?.active || actor.environment !== 'staging') return null;
@@ -31,6 +32,11 @@ export function createNativeCoreApplication({ identity, commandPool, origin }) {
     }
     try {
       const current = await resolveAccess(request);
+      if (isOperationsPath(url.pathname)) {
+        if (!current) return operationsAccessError(url.pathname, 401);
+        if (!current.access) return operationsAccessError(url.pathname, 403);
+        return await operationsRoute(url.pathname, current.actor, operationsPool);
+      }
       if (!current) return deny(401, 'native_core_session_required');
       if (!current.access) return deny(403, 'native_core_customer_grant_required');
       const { actor, access } = current;

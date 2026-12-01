@@ -124,7 +124,11 @@ export function renderCustomerPortal({ access, actor, products, view = 'home', p
   const activeNav = activeView === 'product' ? 'products' : activeView;
   const navigation = [['home', home, 'Home'], ['products', productDirectory, 'Products'], ['account', home + '?view=account', 'My account'],
     ['updates', '/native/customer/updates', 'Updates'], ['guide', '/native/customer/guide', 'Guide']];
-  if (actor?.grant === 'administrator') navigation.push(['admin', '/native/admin', 'Administration']);
+  if (actor?.grant === 'administrator') {
+    navigation.push(['operations', '/native/operations', 'Core dashboard'], ['admin', '/native/admin', 'Seat administration']);
+  } else {
+    navigation.push(['preview', '/native/operations/preview', 'Core architecture']);
+  }
   const navigationHtml = navigation
     .map(([id, href, label]) => `<a href="${href}"${id === activeNav ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

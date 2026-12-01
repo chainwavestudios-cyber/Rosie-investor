@@ -131,6 +131,18 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
       assert(!html.includes(foreignTitle));
     }
     assert.equal((await tester.request('/native/admin')).status, 403);
+    assert.equal((await tester.request('/native/operations')).status, 403);
+    assert.equal((await tester.request('/native/operations/data')).status, 403);
+    assert.equal((await tester.request('/native/operations/dashboard.js')).status, 403);
+    const preview = await tester.request('/native/operations/preview');
+    assert.equal(preview.status, 200);
+    assert.match(await preview.text(), /preview\.js/);
+    assert.deepEqual(await (await tester.request('/native/operations/preview-data')).json(), {accessMode:'preview'});
+    const operations = await admin.request('/native/operations');
+    assert.equal(operations.status, 200);
+    assert.match(await operations.text(), /dashboard\.js/);
+    const readback = await (await admin.request('/native/operations/data')).json();
+    assert.equal(readback.availability.billing, false);
     assert.equal((await tester.request('/native/war-room')).status, 200);
     assert.equal((await admin.request('/native/war-room')).status, 403);
     const dashboard = await admin.request('/native/admin');
@@ -140,9 +152,11 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     assert(!body.includes(first));
     await pool.query('update native_core_customer_staging_access set revoked_at=now() where subject=$1', [tester.subject]);
     assert.equal((await tester.request(account)).status, 403);
+    assert.equal((await tester.request('/native/operations/preview')).status, 403);
     assert.equal((await tester.request('/native/auth/sign-out', {})).status, 200);
     assert.equal((await tester.request('/native/session')).status, 401);
     assert.equal((await tester.request(home)).status, 401);
     await pool.query('update native_core_operator_grants set revoked_at=now() where subject=$1', [admin.subject]);
     assert.equal((await admin.request('/native/admin')).status, 401);
+    assert.equal((await admin.request('/native/operations/data')).status, 401);
   });
