@@ -14,7 +14,7 @@ const adminPages = new Set(['/admin', '/dashboard', '/ui-kit', '/brand-studio', 
 const media = new Set(['/customer-home/rosie-mark.webp', '/ui-engine/rosie-orbit-spline-import.glb', '/ui-engine/rosie-orbit.rml', '/bob-pilot-sample.webm']);
 const publicMedia = new Set(['/exact-brand/global-master_app-icon.png', '/exact-brand/Rosie_Core_Command_Center__2_.png', '/exact-brand/manifest.json',
   '/exact-brand/directd-logo.png','/exact-brand/directd-art.png']);
-const chunk = /^\/exact-assets\/(auth|public|application|customer)\/[a-zA-Z0-9_-]+\.(js|css|woff2?|png|webp|svg|wasm)$/;
+const chunk = /^\/exact-assets\/(auth|public|application|customer|account)\/[a-zA-Z0-9_-]+\.(js|css|woff2?|png|webp|svg|wasm)$/;
 const contentTypes = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.json':'application/json','.webp':'image/webp','.png':'image/png','.webm':'video/webm','.glb':'model/gltf-binary',
   '.rml':'application/octet-stream','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml','.wasm':'application/wasm'};
@@ -41,7 +41,7 @@ async function serve(request, relative) {
 const redirect = path => new Response(null,{status:302,headers:{...headers,location:path}});
 const deny = (status,error) => Response.json({error},{status,headers});
 
-export async function serveExactSite(request, resolveAccess) {
+export async function serveExactSite(request, resolveAccess, resolveCustomer) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!['GET','HEAD'].includes(request.method)) return deny(405,'method_not_allowed');
@@ -61,10 +61,18 @@ export async function serveExactSite(request, resolveAccess) {
     if (path === '/' && hasCookies) {
       const current = await resolveAccess(request);
       if (current?.access) return redirect(current.actor.grant === 'administrator' ? '/dashboard' : '/customer/home');
+      if (!current && await resolveCustomer?.(request)) return redirect('/customer/home');
     }
     return serve(request,'public/index.html');
   }
   const current = hasCookies ? await resolveAccess(request) : null;
+  if (!current && hasCookies && resolveCustomer && await resolveCustomer(request)) {
+    if (path==='/customer/home') return serve(request,'account/index.html');
+    if (path==='/dashboard') return redirect('/customer/home');
+    if (asset?.[1]==='account') return serve(request,'account'+path);
+    if (path==='/customer-home/rosie-mark.webp') return serve(request,'application'+path);
+    return deny(403,'active_core_seat_required');
+  }
   if (!current || !current.access) {
     if (asset || media.has(path) || current) return deny(current ? 403 : 401,'active_core_seat_required');
     const login = adminPages.has(path) ? '/admin/login' : '/login';

@@ -6,6 +6,7 @@ import { Readable } from 'node:stream';
 import { createNativeIdentity, nativeOrigin } from './native-operator-auth.mjs';
 import {acceptanceHost,acceptanceReadinessSql,assertAcceptanceRuntime,nativeHostProfile} from './native-host-config.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
+import {renderClientAddress} from './customer-enrollment/peer.mjs';
 
 const rolesPath = '/native/roles';
 const enrollmentPath = '/native/auth/reset-password';
@@ -75,7 +76,7 @@ export function nativeOperatorService(env = process.env) {
       throw Error('invalid_brand_publisher_scope');
     brandPool=new pg.Pool({connectionString:url.href,max:2,connectionTimeoutMillis:4000,statement_timeout:6000});
   }
-  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin }) : null;
+  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env }) : null;
   async function checkApplicationDatabase() {
     if (!exactPool) return false;
     const {rows} = await exactPool.query(`SELECT current_database()='rosie_core_native_staging' AND current_user='rosie_core_exact_reader'
@@ -179,8 +180,12 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       for (const name of ['cookie', 'content-type', 'origin', 'sec-fetch-site']) {
         if (typeof incoming.headers[name] === 'string') requestHeaders.set(name, incoming.headers[name]);
       }
-      // Use the directly connected address for the staging rate limit. Ignore client-supplied forwarding headers.
-      const clientIp = incoming.socket.remoteAddress;
+      // Only the public acceptance ingress can supply this single client address.
+      // Ignore the caller's X-Forwarded-For chain and any supplied internal key.
+      const edgePeer=origin===acceptanceHost.origin && incoming.headers.host===new URL(origin).hostname
+        && incoming.headers['x-forwarded-proto']==='https' ? renderClientAddress(incoming.headers['cf-connecting-ip']) : null;
+      if(edgePeer)requestHeaders.set('x-rosie-enrollment-peer',edgePeer);
+      const clientIp = edgePeer||incoming.socket.remoteAddress;
       if (typeof clientIp === 'string' && clientIp.length <= 64) requestHeaders.set('x-forwarded-for', clientIp);
       const method = incoming.method;
       const url = new URL(incoming.url, origin);

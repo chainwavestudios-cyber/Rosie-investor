@@ -1,0 +1,1 @@
+import"./runtime-chunk-KPOUV3HD-C-AaP6Gt.js";import"./runtime-chunk-X6EIDOWS-sJ4ROAY_.js";import{n as e,r as t}from"./runtime-chunk-TZCHGFVF-3CJiZcdT.js";import"./runtime-chunk-XFBVWQLO-DIcUJXyf.js";import"./index-zwHhwtj1.js";import{o as n}from"./runtime-chunk-JTPW75GO-CLFlwHvf.js";t(`Hair`,(e,t,r)=>new n(e,t,r)),e(`hair`);

@@ -8,6 +8,7 @@ import {handleExactApi} from './exact-server/router.mjs';
 import {handlePublicBrand,isPublicBrandPath} from './exact-rebuild-brand/public-brand.mjs';
 import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
+import {createCustomerEnrollment} from './customer-enrollment/enrollment.mjs';
 
 const warRoom = '/native/war-room';
 export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isPublicBrandPath(path) ||
@@ -19,7 +20,8 @@ const deny = (status, error) => Response.json({ ok: false, error }, { status, he
 
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
-export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin }) {
+export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env, deliverRegistrationCode }) {
+  const enrollment=createCustomerEnrollment({env,identity,deliver:deliverRegistrationCode});
   async function resolveAccess(request) {
     const actor = await identity.getOperator(request);
     if (!actor?.active || actor.environment !== 'staging') return null;
@@ -37,10 +39,12 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     try {
       if (isPublicBrandPath(url.pathname)) return await handlePublicBrand(request,{pool:exactPool,origin});
       if (url.pathname.startsWith('/core-brand-assets/')) return await serveBrandArtwork(request,resolveAccess);
-      if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess);
+      if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess,enrollment?.customer);
       if (url.pathname.startsWith('/native/exact-api/')) {
         if (request.method === 'POST' && request.headers.get('origin') !== origin) return deny(403,'native_origin_required');
         const apiPath = url.pathname.slice('/native/exact-api/'.length);
+        if (enrollment && ['auth/register','auth/resend-otp','auth/verify-otp'].includes(apiPath))
+          return await enrollment.handle(request);
         if (apiPath === 'auth/settings' || apiPath === 'app/public-settings') {
           if (request.method !== 'GET') return deny(405,'method_not_allowed');
           const settings = {enable_google_login:false,enable_username_password:true,enable_sso_login:false};
@@ -48,6 +52,15 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
             {id:'6aeabe88ef37542746e10df3',public_settings:{name:'Rosie Core',auth_config:settings}}, {headers});
         }
         const current = await resolveAccess(request);
+        if (!current && enrollment && ['auth/me','functions/coreCustomerHome'].includes(apiPath)) {
+          const profile=await enrollment.customer(request);
+          if (profile) {
+            if(apiPath==='auth/me' && request.method==='GET')return Response.json(profile,{headers});
+            if(apiPath==='functions/coreCustomerHome' && request.method==='POST')
+              return Response.json({products:[],productsPartial:false,directDConnected:false,billing:[],availableCredits:null,news:[]},{headers});
+            return deny(405,'method_not_allowed');
+          }
+        }
         if (apiPath === 'backup') {
           if (request.method !== 'POST') return deny(405,'method_not_allowed');
           if (!current) return deny(401,'native_core_session_required');
