@@ -63,10 +63,17 @@ export function nativeOperatorService(env = process.env) {
     }
   }
   const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, origin: nativeOrigin }) : null;
-  return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication });
+  async function checkApplicationDatabase() {
+    if (!exactPool) return false;
+    const {rows} = await exactPool.query(`SELECT current_database()='rosie_core_native_staging' AND current_user='rosie_core_exact_reader'
+      AND has_table_privilege(current_user,'rosie_core_exact."CoreApplication"','SELECT')
+      AND NOT has_schema_privilege(current_user,'rosie_core_entities','USAGE') AS ready`);
+    return rows[0]?.ready === true;
+  }
+  return createNativeOperatorHandler({ identity, origin: nativeOrigin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication,checkApplicationDatabase });
 }
 
-export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication }) {
+export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,checkApplicationDatabase }) {
   const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
     ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
       key: rcisKey, transport: rcisTransport }) : null;
@@ -77,7 +84,8 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       if (!identity) return json({ ok: true, environment: 'staging', operator_login_enabled: false });
       await identity.pool.query('SELECT subject FROM native_core_operator_grants LIMIT 0');
       return json({ ok: true, environment: 'staging', operator_login_enabled: true,
-        ...(coreApplication ? {core_source_revision: coreSourceRevision} : {}) });
+        ...(coreApplication ? {core_source_revision: coreSourceRevision,
+          core_application_database_ready:await checkApplicationDatabase?.().catch(()=>false) ?? false} : {}) });
     }
     if (!identity) return denied(503, 'native_operator_login_disabled');
     if (isNativeCoreApplicationPath(url.pathname)) return coreApplication ? coreApplication(request) : denied(503, 'native_core_application_disabled');
@@ -101,8 +109,23 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       const operator = await identity.getOperator(request, { allowMfaSetup: true });
       if (!operator?.enrollmentRequired) return denied(403, 'native_operator_mfa_setup_denied');
     }
+    if (url.pathname === '/native/auth/sign-in/email') {
+      const body = await request.clone().json();
+      if (typeof body.email === 'string' && body.email.trim().toLowerCase() === 'admin') {
+        const {rows} = await identity.pool.query(`SELECT u.email FROM public.native_core_login_alias a
+          JOIN public."user" u ON u.id=a.subject JOIN public.native_core_operator_grants g ON g.subject=u.id
+          WHERE a.alias='admin' AND u."emailVerified" AND u.banned IS NOT TRUE AND u."twoFactorEnabled"
+            AND g.organization='rosie-core-internal' AND g.role='administrator' AND g.revoked_at IS NULL AND g.expires_at>now()
+            AND (SELECT count(*) FROM public.native_core_customer_staging_access s WHERE s.subject=u.id AND s.revoked_at IS NULL AND s.expires_at>now())=1`);
+        if (rows.length !== 1) return denied(401,'native_operator_authentication_failed');
+        request = new Request(request,{body:JSON.stringify({...body,email:rows[0].email})});
+      }
+    }
     const upstream = await identity.auth.handler(request);
-    if (!upstream.ok) return denied(upstream.status, 'native_operator_authentication_failed');
+    if (!upstream.ok) {
+      if (url.pathname === enrollmentPath && upstream.status === 400) return denied(400,'This reset link is invalid or expired. Open your latest reset email.');
+      return denied(upstream.status, 'native_operator_authentication_failed');
+    }
     const data = await upstream.json();
     const cookies = upstream.headers.getSetCookie();
     const responseHeaders = new Headers(noStore);
@@ -157,8 +180,10 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
         try {
           body = await readAuthBody(incoming, url.pathname);
-        } catch {
-          response = denied(400, 'invalid_native_auth_request');
+        } catch (error) {
+          const help = {invalid_native_reset_link:'Open the complete reset link from your latest email.',
+            invalid_native_password_length:'Use a new password between 14 and 128 characters.'};
+          response = denied(400,help[error.message] ?? 'invalid_native_auth_request');
         }
       }
       response ??= await handle(new Request(url, { method, headers: requestHeaders, body,
@@ -186,9 +211,14 @@ async function readAuthBody(request, path) {
   const body = JSON.parse(Buffer.concat(parts).toString('utf8'));
   if (!body || typeof body !== 'object' || Array.isArray(body) || body.trustDevice === true ||
       body.trustDevice === 'true' || Object.hasOwn(body, 'callbackURL')) throw new Error('invalid_native_auth_body');
-  if (path === enrollmentPath && (Object.keys(body).length !== 2 || typeof body.token !== 'string' ||
-      !/^[A-Za-z0-9_-]{43}$/.test(body.token) || typeof body.newPassword !== 'string' ||
-      body.newPassword.length < 14 || body.newPassword.length > 128)) throw new Error('invalid_native_enrollment_body');
+  if (path === enrollmentPath) {
+    if (Object.keys(body).length !== 2 || typeof body.token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(body.token)) {
+      throw new Error('invalid_native_reset_link');
+    }
+    if (typeof body.newPassword !== 'string' || body.newPassword.length < 14 || body.newPassword.length > 128) {
+      throw new Error('invalid_native_password_length');
+    }
+  }
   return JSON.stringify(body);
 }
 
@@ -243,7 +273,7 @@ function loginPage(showCustomerHome = false) {
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosie Core staging sign-in</title>
 <style nonce="${nonce}">body{max-width:32rem;margin:3rem auto;padding:0 1rem;font:1rem system-ui}label{display:block;margin:.75rem 0}input,button{font:inherit;padding:.55rem;margin-top:.25rem}input{box-sizing:border-box;width:100%}output,p{overflow-wrap:anywhere}output{display:block;margin-top:1rem}</style>
 <main><h1>Rosie Core staging</h1>
-<form id="login"><label>Email<input id="email" type="email" required autocomplete="username"></label>
+<form id="login"><label>Email or username<input id="email" type="text" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
 <label>Password<input id="password" type="password" required autocomplete="current-password"></label><button>Sign in</button></form>
 <form id="setup" hidden><label>Confirm password<input id="setup-password" type="password" required autocomplete="current-password"></label><button>Set up authenticator</button></form>
 <form id="totp" hidden><p id="setup-key" hidden></p><label>Authenticator code<input id="code" required inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}"></label><button>Verify code</button></form>

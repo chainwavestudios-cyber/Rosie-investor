@@ -76,6 +76,7 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     await migrateNativeOperator(enrollment);
     await pool.query(await readFile(new URL('../customer-foundation.sql', import.meta.url), 'utf8'));
     await pool.query(await readFile(new URL('../core/customer-announcements.sql', import.meta.url), 'utf8'));
+    await pool.query(await readFile(new URL('../native-login-alias.sql', import.meta.url), 'utf8'));
     await pool.query(`
       GRANT USAGE ON SCHEMA public TO rosie_iam_runtime;
       GRANT SELECT ON public."user", public.account, public.native_core_operator_grants TO rosie_iam_runtime;
@@ -127,6 +128,10 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
     await pool.query("insert into native_core_customer_announcement(tenant_id,audience_key,title,message,status,publish_at) values ($1,'all','Tester announcement','First tenant only','published',now()),($2,'all','Administrator announcement','Second tenant only','published',now())", [first,second]);
     const tester = await enrollAndSignIn('tester', first, 'warroom-qa-staging');
     const admin = await enrollAndSignIn('administrator', second, 'other-workspace');
+    await pool.query("INSERT INTO native_core_login_alias(alias,subject) VALUES ('admin',$1)",[admin.subject]);
+    const viaAlias = await browser(endpoint)('/native/auth/sign-in/email',{email:'Admin',password:admin.password});
+    assert.equal(viaAlias.status,200);
+    assert.equal((await viaAlias.json()).twoFactorRedirect,true);
     if (process.env.NATIVE_CORE_BROWSER_PACKAGE) {
       assert.ok(exactPool);
       let browserHandler;
@@ -149,7 +154,7 @@ test('native Core serves only the MFA-authenticated subject’s live seat and ro
           if (match && response.ok()) successfulQueries.add(match[1]);
         });
         await page.goto(browserOrigin+'/admin/login');
-        await page.locator('#email').fill(admin.email);
+        await page.locator('#email').fill('admin');
         await page.locator('#password').fill(admin.password);
         await page.locator('form button[type=submit]').click();
         await page.waitForURL('**/auth/mfa?**');
