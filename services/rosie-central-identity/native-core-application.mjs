@@ -11,7 +11,7 @@ import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 import {createCustomerEnrollment} from './customer-enrollment/enrollment.mjs';
 import {createGmailConnection,gmailCallbackPath,gmailConnectPath,gmailConnectionUnavailable} from './customer-enrollment/gmail-connection.mjs';
-import {acceptanceHost} from './native-host-config.mjs';
+import {acceptanceHost,brandedCoreOrigin} from './native-host-config.mjs';
 import {listCoreUsers} from './core/user-directory.mjs';
 import {customerProducts, handleTesterSeat} from './acceptance-tester-seat/seat.mjs';
 
@@ -27,8 +27,9 @@ const deny = (status, error) => Response.json({ ok: false, error }, { status, he
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
 export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env, deliverRegistrationCode }) {
-  const gmail = origin === acceptanceHost.origin && env && createGmailConnection({env,pool:identity.pool,origin});
-  const enrollment=createCustomerEnrollment({env,identity,deliver:deliverRegistrationCode,getGmailRefreshToken:gmail?.refreshToken});
+  const gmail = [acceptanceHost.origin,brandedCoreOrigin].includes(origin) && env &&
+    createGmailConnection({env,pool:identity.pool,origin:acceptanceHost.origin});
+  const enrollment=createCustomerEnrollment({env,identity,origin,deliver:deliverRegistrationCode,getGmailRefreshToken:gmail?.refreshToken});
   const providerVault = enrollment ? providerVaultStatus(env, env.RENDER_SERVICE_ID) : null;
   const testerContext = enrollment && {
     origin,
@@ -59,6 +60,11 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     try {
       if (isGmailPath(url.pathname)) {
         if (!enrollment) return deny(404, 'not_found');
+        if(origin===brandedCoreOrigin) {
+          if(url.pathname===gmailConnectPath && request.method==='GET' && !url.search)
+            return new Response(null,{status:303,headers:{...headers,location:acceptanceHost.origin+gmailConnectPath}});
+          return deny(404,'gmail_setup_uses_registered_callback');
+        }
         return gmail ? await gmail.handle(request,url) : gmailConnectionUnavailable();
       }
       if (isPublicBrandPath(url.pathname)) return await handlePublicBrand(request,{pool:exactPool,origin});

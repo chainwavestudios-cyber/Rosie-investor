@@ -4,6 +4,7 @@ import { nativeOperatorService } from './native-operator-service.mjs';
 import {isExactSitePath} from './exact-site.mjs';
 import {isPublicBrandPath} from './exact-rebuild-brand/public-brand.mjs';
 import {gmailCallbackPath,gmailConnectPath} from './customer-enrollment/gmail-connection.mjs';
+import {acceptedBrowserHost} from './native-host-config.mjs';
 
 const browserPaths = new Set([
   '/', '/dashboard', '/admin', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
@@ -30,6 +31,13 @@ export function createIdentityServer(env = process.env) {
   response.setHeader('Cache-Control', 'no-store');
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('X-Content-Type-Options', 'nosniff');
+  const origin=acceptedBrowserHost(env,request.headers.host);
+  const health=readOnly && ['/health','/native/health'].includes(request.url);
+  if((origin===null && !health) || !request.url?.startsWith('/') || request.url.startsWith('//') || request.url.includes('\\')) {
+    response.writeHead(421);
+    response.end();
+    return;
+  }
 
   if (env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true' && readOnly &&
       rebuiltBrowserPages.has(path) && (request.headers.accept || '').split(',').some(type=>type.trim().split(';')[0] === 'text/html')) {

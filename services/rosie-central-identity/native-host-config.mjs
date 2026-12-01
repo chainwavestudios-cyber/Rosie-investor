@@ -7,6 +7,18 @@ export const acceptanceHost = Object.freeze({
   origin: 'https://rosie-core-native-acceptance.onrender.com',
   neonHost: 'ep-cool-glade-bepsqxnf-pooler.c-9.us-east-2.aws.neon.tech',
 });
+export const brandedCoreOrigin='https://core.rosieai.tech';
+export function brandedCoreEnabled(env) {
+  return env.RENDER_SERVICE_ID===acceptanceHost.serviceId && env.ROSIE_NATIVE_CORE_BRANDED_HOST_ENABLED==='true';
+}
+
+// Hosting/service attestation remains tied to Render. Browser origins come from
+// these exact literals, never from an arbitrary Host or reverse-proxy header.
+export function acceptedBrowserHost(env,host) {
+  if(host===new URL(brandedCoreOrigin).hostname)return brandedCoreEnabled(env)?brandedCoreOrigin:null;
+  if(brandedCoreEnabled(env))return host===new URL(acceptanceHost.origin).hostname?acceptanceHost.origin:null;
+  return undefined; // Preserve the previous single-origin service behavior.
+}
 export function nativeHostProfile(env) {
   const acceptanceName = new URL(acceptanceHost.origin).hostname;
   if (env.RENDER_SERVICE_ID === acceptanceHost.serviceId) {

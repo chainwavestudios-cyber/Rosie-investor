@@ -3,8 +3,8 @@ import pg from 'pg';
 import { createNativeCoreApplication, isNativeCoreApplicationPath } from './native-core-application.mjs';
 import { coreSourceRevision } from './core/customer-routes.mjs';
 import { Readable } from 'node:stream';
-import { createNativeIdentity, nativeOrigin } from './native-operator-auth.mjs';
-import {acceptanceHost,acceptanceReadinessSql,assertAcceptanceRuntime,nativeHostProfile} from './native-host-config.mjs';
+import { createNativeIdentity,createNativeIdentityWithPool, nativeOrigin } from './native-operator-auth.mjs';
+import {acceptanceHost,acceptanceReadinessSql,acceptedBrowserHost,assertAcceptanceRuntime,brandedCoreEnabled,brandedCoreOrigin,nativeHostProfile} from './native-host-config.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
 import {renderClientAddress} from './customer-enrollment/peer.mjs';
 
@@ -76,7 +76,6 @@ export function nativeOperatorService(env = process.env) {
       throw Error('invalid_brand_publisher_scope');
     brandPool=new pg.Pool({connectionString:url.href,max:2,connectionTimeoutMillis:4000,statement_timeout:6000});
   }
-  const coreApplication = coreEnabled ? createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env }) : null;
   async function checkApplicationDatabase() {
     if (!exactPool) return false;
     const {rows} = await exactPool.query(`SELECT current_database()='rosie_core_native_staging' AND current_user='rosie_core_exact_reader'
@@ -87,7 +86,19 @@ export function nativeOperatorService(env = process.env) {
   const checkIdentityDatabase = profile===acceptanceHost
     ? async ()=>(await identity.pool.query(acceptanceReadinessSql)).rows[0]?.ready===true : null;
   const rcisKey = profile === acceptanceHost ? undefined : env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY;
-  return createNativeOperatorHandler({ identity, origin, rcisKey, coreApplication,checkApplicationDatabase,checkIdentityDatabase });
+  function forOrigin(origin,identity) {
+    const coreApplication=coreEnabled?createNativeCoreApplication({identity,commandPool,operationsPool,exactPool,brandPool,origin,env}):null;
+    return createNativeOperatorHandler({identity,origin,rcisKey,coreApplication,checkApplicationDatabase,checkIdentityDatabase});
+  }
+  const provider=forOrigin(origin,identity);
+  if(!brandedCoreEnabled(env))return provider;
+  const branded=forOrigin(brandedCoreOrigin,createNativeIdentityWithPool(identity.pool,env.ROSIE_NATIVE_IDENTITY_SECRET,brandedCoreOrigin));
+  return (incoming,outgoing)=>{
+    const selected=acceptedBrowserHost(env,incoming.headers.host);
+    if(selected===brandedCoreOrigin)return branded(incoming,outgoing);
+    if(selected===acceptanceHost.origin || (incoming.method==='GET' && incoming.url==='/native/health'))return provider(incoming,outgoing);
+    outgoing.writeHead(421,noStore);outgoing.end();
+  };
 }
 
 export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,checkApplicationDatabase,checkIdentityDatabase }) {
@@ -182,7 +193,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       }
       // Only the public acceptance ingress can supply this single client address.
       // Ignore the caller's X-Forwarded-For chain and any supplied internal key.
-      const edgePeer=origin===acceptanceHost.origin && incoming.headers.host===new URL(origin).hostname
+      const edgePeer=[acceptanceHost.origin,brandedCoreOrigin].includes(origin) && incoming.headers.host===new URL(origin).hostname
         && incoming.headers['x-forwarded-proto']==='https' ? renderClientAddress(incoming.headers['cf-connecting-ip']) : null;
       if(edgePeer)requestHeaders.set('x-rosie-enrollment-peer',edgePeer);
       const clientIp = edgePeer||incoming.socket.remoteAddress;

@@ -1,6 +1,6 @@
 import {createHmac,randomBytes,randomInt} from 'node:crypto';
 import nodemailer from 'nodemailer';
-import {acceptanceHost,assertAcceptanceRuntime,nativeHostProfile} from '../native-host-config.mjs';
+import {acceptanceHost,assertAcceptanceRuntime,brandedCoreEnabled,brandedCoreOrigin,nativeHostProfile} from '../native-host-config.mjs';
 import {renderClientAddress} from './peer.mjs';
 import {gmailRegistrationMailer} from './gmail.mjs';
 
@@ -37,14 +37,18 @@ function verificationMessage(code) {
   };
 }
 
-export function createCustomerEnrollment({env,identity,deliver,getGmailRefreshToken}) {
+export function createCustomerEnrollment({env,identity,deliver,getGmailRefreshToken,origin=acceptanceHost.origin}) {
   if (!env || nativeHostProfile(env)!==acceptanceHost) return null;
   assertAcceptanceRuntime(env);
+  const branded=origin===brandedCoreOrigin && brandedCoreEnabled(env);
+  if(origin!==acceptanceHost.origin && !branded)throw Error('native_customer_origin_invalid');
   const secret=env.ROSIE_NATIVE_IDENTITY_SECRET;
   if(typeof secret!=='string' || secret.length<48)throw Error('native_identity_config_invalid');
   const send=deliver===undefined?registrationMailer(env,getGmailRefreshToken):deliver;
-  const digest=(purpose,...values)=>createHmac('sha256',secret).update(JSON.stringify(['core-customer-enrollment-v1',purpose,...values])).digest('hex');
-  const origin=acceptanceHost.origin;
+  // Keep old provider-host challenges and global rate limits. Each browser's
+  // proof of mailbox ownership must be redeemed on the host where it began.
+  const digest=(purpose,...values)=>createHmac('sha256',secret).update(JSON.stringify(['core-customer-enrollment-v1',purpose,
+    ...(branded && ['code','browser'].includes(purpose)?[origin]:[]),...values])).digest('hex');
 
   async function customer(request) {
     if (!request.headers.get('cookie')) return null;

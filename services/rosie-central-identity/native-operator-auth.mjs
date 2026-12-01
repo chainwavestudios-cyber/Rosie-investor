@@ -1,7 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { admin, twoFactor } from 'better-auth/plugins';
 import pg from 'pg';
-import {acceptanceHost,nativeHostProfile,recoveryHost} from './native-host-config.mjs';
+import {acceptanceHost,brandedCoreOrigin,nativeHostProfile,recoveryHost} from './native-host-config.mjs';
 
 export const nativeOrigin = recoveryHost.origin;
 export const nativeServiceId = recoveryHost.serviceId;
@@ -28,7 +28,8 @@ export function createNativeIdentity(env = process.env) {
 }
 
 export function createNativeIdentityWithPool(pool, secret, origin) {
-  const acceptance=origin===acceptanceHost.origin;
+  const branded=origin===brandedCoreOrigin;
+  const acceptance=branded||origin===acceptanceHost.origin;
   const issuer=acceptance?'Rosie Core Acceptance':'Rosie Core Staging';
   const auth = betterAuth({
     appName: issuer,
@@ -37,8 +38,12 @@ export function createNativeIdentityWithPool(pool, secret, origin) {
     trustedOrigins: [origin],
     secret,
     database: pool,
-    advanced: { cookiePrefix: acceptance?'rosie-native-acceptance':'rosie-native-staging', useSecureCookies: true,
-      defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: 'strict' } },
+    // Better Auth automatically prepends __Secure- when useSecureCookies is
+    // true. The branded host instead provides the stronger __Host- prefix
+    // itself, with Secure, Path=/ and no Domain on all cookies.
+    advanced: { cookiePrefix: branded?'__Host-rosie-core':acceptance?'rosie-native-acceptance':'rosie-native-staging',
+      useSecureCookies: !branded,
+      defaultCookieAttributes: { secure: true, httpOnly: true, sameSite: 'strict',path:'/' } },
     emailAndPassword: { enabled: true, disableSignUp: true, requireEmailVerification: true,
       minPasswordLength: 14, revokeSessionsOnPasswordReset: true },
     verification: { storeIdentifier: { default: 'plain', overrides: { 'reset-password:': 'hashed' } } },
