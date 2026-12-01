@@ -8,7 +8,7 @@ test('Core route requires a signed, call-scoped, one-time ticket and isolated ca
  process.env.CORE_ROSIE_RELAY_AUTH='r'.repeat(40);
  try{
   const app={routes:{},get(path,cb){this.routes[path]=cb}},starts=[];
-  const handler=installRosieCoreVoice({app,WebSocket:{OPEN:1},WebSocketServer:MockWss,deepgramReady:true,
+  const handler=installRosieCoreVoice({app,WebSocket:{OPEN:1},WebSocketServer:MockWss,providers:{deepgram:true,anthropic:true,cartesia:true},
    onStart:(...args)=>starts.push(args),onAudio:()=>{},onMark:()=>{},onStop:()=>{}});
   assert.equal(handler.path,'/core/ws');assert.equal(handler.ready().ready,true);
   const streamSid='MZ'+'1'.repeat(32),callSid='CA'+'2'.repeat(32),now=Math.floor(Date.now()/1000);
@@ -33,7 +33,7 @@ test('Core runtime requires a distinct server-side bearer and fails closed',()=>
  delete process.env.CORE_ROSIE_STREAM_HMAC;delete process.env.CORE_ROSIE_RELAY_AUTH;
  try{
   const app={routes:{},get(path,cb){this.routes[path]=cb}};
-  const handler=installRosieCoreVoice({app,WebSocket:{OPEN:1},WebSocketServer:MockWss,deepgramReady:true,onStart:()=>{},onAudio:()=>{},onMark:()=>{},onStop:()=>{}});
+  const handler=installRosieCoreVoice({app,WebSocket:{OPEN:1},WebSocketServer:MockWss,providers:{deepgram:true,anthropic:true,cartesia:true},onStart:()=>{},onAudio:()=>{},onMark:()=>{},onStop:()=>{}});
   assert.equal(handler.ready().ready,false);
   const response={status(c){this.code=c;return this},json(v){this.value=v;return this},set(){return this}};
   app.routes['/core/runtime']({headers:{}},response);

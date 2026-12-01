@@ -1,7 +1,10 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const s=fs.readFileSync(__dirname+'/server.js','utf8');
-test('Core live call uses provider lease only after isolated auth',()=>{
- for(const k of ['session.coreProviders={anthropicKey:lease.anthropicKey','coreClaudeTurn(session)','session.core?await coreClaudeTurn(session)','session.core?session.coreProviders?.cartesiaKey:CARTESIA_API_KEY','session.coreProviders=null','Core provider session bootstrap unavailable'])assert.ok(s.includes(k),k);
+test('Core live call obtains provider credentials only from its bridge-local configuration',()=>{
+ for(const name of ['deepgram','anthropic','cartesia'])assert.ok(s.includes("nativeCoreMedia.provider('"+name+"')"),name);
+ assert.doesNotMatch(s,/initResp\.providerLease|lease\.anthropicKey|lease\.cartesiaKey/);
+ assert.ok(s.includes('session.core?await coreClaudeTurn(session)'));
+ assert.ok(s.includes('session.coreProviders=null'));
 });
 test("Core speech requests are direct to Anthropic and Cartesia and don't redirect BOB or Fronter",()=>{
  assert.ok(s.includes("https://api.anthropic.com/v1/messages"));

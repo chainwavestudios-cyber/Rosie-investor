@@ -1,13 +1,13 @@
 /* Isolated Rosie Core voice route: never shares Fronter/BOB session auth. */
 const crypto=require('crypto');
-module.exports.installRosieCoreVoice=({app,WebSocket,WebSocketServer,onStart,onAudio,onMark,onStop,deepgramReady})=>{
+module.exports.installRosieCoreVoice=({app,WebSocket,WebSocketServer,onStart,onAudio,onMark,onStop,providers})=>{
  const PATH='/core/ws',SECRET=process.env.CORE_ROSIE_STREAM_HMAC||'',
  RELAY=process.env.CORE_ROSIE_RELAY_AUTH||'';
- const enabled=SECRET.length>=32&&RELAY.length>=32&&!!deepgramReady;
+ const enabled=SECRET.length>=32&&RELAY.length>=32&&providers.deepgram&&providers.cartesia&&providers.anthropic;
  const wss=new WebSocketServer({noServer:true,path:PATH});
  const replay=new Map();
- const ready=()=>({ready:enabled,version:'rosie-core-voice-v1',
-   providers:{deepgram:!!deepgramReady},scope:'core_only'});
+ const ready=()=>({ready:enabled,version:'rosie-core-voice-v2',
+   providers:{...providers},callback_policy:'branded_native_core_only',scope:'core_only'});
  app.get('/core/runtime',(req,res)=>{
   if(!RELAY||req.headers.authorization!=='Bearer '+RELAY)return res.status(401).json({error:'unauthorized'});
   res.set('Cache-Control','no-store');

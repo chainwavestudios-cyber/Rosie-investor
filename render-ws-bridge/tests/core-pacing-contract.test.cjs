@@ -25,5 +25,5 @@ test('Other products retain the former media delivery path',()=>{
   assert.match(code,/session\.recordingBuffer\.push\(payload\)/);
 });
 test('Core requires longer sustained caller signal before interrupting speech',()=>{
- assert.match(code,/session\.core \? 420 : BARGE_IN_GRACE_MS/);
+ assert.match(code,/session\.core \? 850 : BARGE_IN_GRACE_MS/);
 });

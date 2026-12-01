@@ -12,7 +12,7 @@ const isolatedFunction=source.slice(first,last).trim();
 function create(overrides={}){
  const calls=[],requestLog=[];
  const sandbox={
-  classifyTechnicalIssue,PATCH_SYSTEM,
+  classifyTechnicalIssue,PATCH_SYSTEM,nativeCoreMedia:{provider:()=> 'provider-test-key'},
   log(){},AbortSignal,Date,JSON,String,Number,Error,
   callRelay:async p=>{calls.push(p);if(p.event==='patch_repair_request')return overrides.repair??{ok:true,queued:true,ticket_key:'rwt-'+'d'.repeat(32)};return overrides.handoff??{
    ok:true,accepted:true,support_role:'captain_patch',
@@ -26,7 +26,7 @@ function create(overrides={}){
  const invoke=vm.runInNewContext('('+isolatedFunction+')',sandbox);
  const session={core:true,coreRole:'rosie',callSid:'CA'+'b'.repeat(32),
   streamSid:'MZ'+'c'.repeat(32),config:{cartesiaVoiceId:'original'},
-  coreProviders:{anthropicKey:'provider-test-key',system:'You are Rosie.\\nAuthenticated caller diagnostic metadata: {}',
+  coreProviders:{system:'You are Rosie.\\nAuthenticated caller diagnostic metadata: {}',
    patchVoiceId:'3e39e9a5-585c-4f5f-bac6-5e4905c51095'},
   conversation:[{role:'assistant',content:'Core Help Desk. What seems to be the problem?'},
    {role:'user',content:overrides.transcript||'The Direct D button does nothing'}]};
