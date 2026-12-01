@@ -85,7 +85,8 @@ export function nativeOperatorService(env = process.env) {
   }
   const checkIdentityDatabase = profile===acceptanceHost
     ? async ()=>(await identity.pool.query(acceptanceReadinessSql)).rows[0]?.ready===true : null;
-  return createNativeOperatorHandler({ identity, origin, rcisKey: env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY, coreApplication,checkApplicationDatabase,checkIdentityDatabase });
+  const rcisKey = profile === acceptanceHost ? undefined : env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY;
+  return createNativeOperatorHandler({ identity, origin, rcisKey, coreApplication,checkApplicationDatabase,checkIdentityDatabase });
 }
 
 export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,checkApplicationDatabase,checkIdentityDatabase }) {
@@ -175,7 +176,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     let response;
     try {
       const requestHeaders = new Headers();
-      for (const name of ['cookie', 'content-type', 'origin']) {
+      for (const name of ['cookie', 'content-type', 'origin', 'sec-fetch-site']) {
         if (typeof incoming.headers[name] === 'string') requestHeaders.set(name, incoming.headers[name]);
       }
       // Use the directly connected address for the staging rate limit. Ignore client-supplied forwarding headers.
