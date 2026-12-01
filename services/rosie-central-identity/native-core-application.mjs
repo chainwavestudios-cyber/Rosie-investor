@@ -10,6 +10,7 @@ import {handlePublicBrand,isPublicBrandPath} from './exact-rebuild-brand/public-
 import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 import {createCustomerEnrollment} from './customer-enrollment/enrollment.mjs';
+import {listCoreUsers} from './core/user-directory.mjs';
 import {customerProducts, handleTesterSeat} from './acceptance-tester-seat/seat.mjs';
 
 const warRoom = '/native/war-room';
@@ -69,6 +70,7 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
             {id:'6aeabe88ef37542746e10df3',public_settings:{name:'Rosie Core',auth_config:settings}}, {headers});
         }
         const current = await resolveAccess(request);
+        if (enrollment && apiPath === 'admin/users') return await listCoreUsers(request,{identity,current,origin});
         if (!current && enrollment && ['auth/me','functions/coreCustomerHome'].includes(apiPath)) {
           const profile=await enrollment.customer(request);
           if (profile) {
