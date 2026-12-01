@@ -24,6 +24,8 @@ test('same event new nonce returns durable duplicate receipt',async()=>{
  const p=pool({duplicate:true});
  const r=await postgresEvidenceAdapter(p).commitUnique(data);
  assert.deepEqual(r,{status:'duplicate',receiptId:'receipt-old-123456'});
+ const receiptRead=p.logs.find(entry=>entry.sql.startsWith('SELECT receipt_id'));
+ assert.doesNotMatch(receiptRead.sql,/\bFOR\s+UPDATE\b/i);
 });
 test('nonce replay aborts transaction and releases',async()=>{
  const p=pool({failReplay:true});
