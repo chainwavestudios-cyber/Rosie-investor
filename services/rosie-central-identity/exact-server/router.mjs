@@ -11,6 +11,7 @@ import { documentRead, requireRevisionKey } from '../exact-catalog-read/library.
 import {handleProviderVault} from './provider-vault.mjs';
 
 const root = '/native/exact-api/';
+const historicalInventorySizes=Object.freeze({CoreApplication:20,CoreInfrastructureNode:21,CoreIntegrationEdge:80});
 const headers = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
 const reply = (body, status = 200) => Response.json(body, { status, headers });
 const errors = {
@@ -205,12 +206,25 @@ export async function handleExactApi(request, { origin, actor, access, pool, bra
       return await publicCatalog(name, request);
     }
     const library = name==='CoreDocument' && action==='library';
-    if (parts.length !== 3 || (!library && !['query','mutate'].includes(action))) reject('not_found');
+    const inventory=action==='recovered-inventory' && Object.hasOwn(historicalInventorySizes,name);
+    if (parts.length !== 3 || (!inventory && !library && !['query','mutate'].includes(action))) reject('not_found');
     requireAdministrator(actor, access);
     if (request.method !== 'POST') reject('method_not_allowed');
     if (action === 'mutate') reject('not_implemented');
     if (!Object.hasOwn(readRules, name)) reject('not_implemented');
     if (readRules[name] !== 'admin') reject('forbidden');
+    if(inventory){
+      if(actor.organization!=='rosie-core-internal' || request.headers.get('origin')!==origin ||
+        (request.headers.has('sec-fetch-site') && request.headers.get('sec-fetch-site')!=='same-origin'))reject('forbidden');
+      const body=await jsonBody(request,128);
+      if(Object.keys(body).length!==1 || body.operation!=='list')reject('invalid_request');
+      if(!pool?.query)reject('unavailable');
+      const {rows}=await pool.query(`SELECT observed_at,details,current_connection_status FROM rosie_core_exact.historical_registry_inventory
+        WHERE current_database()='rosie_core_native_staging' AND current_user='rosie_core_exact_reader' AND entity=$1 ORDER BY item_key LIMIT 81`,[name]);
+      if(rows.length!==historicalInventorySizes[name] || rows.some(r=>r.current_connection_status!=='awaiting_native_evidence'))reject('unavailable');
+      return reply({source:'recovered_registry_inventory',observed_at:rows[0].observed_at,current_connection_status:'awaiting_native_evidence',
+        data:rows.map(r=>r.details)});
+    }
     if (!library) {
       const program = await handleProgramRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
       if (program) return program;
