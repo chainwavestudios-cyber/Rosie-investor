@@ -14,7 +14,7 @@ const adminPages = new Set(['/admin', '/dashboard', '/ui-kit', '/brand-studio', 
 const media = new Set(['/customer-home/rosie-mark.webp', '/ui-engine/rosie-orbit-spline-import.glb', '/ui-engine/rosie-orbit.rml', '/bob-pilot-sample.webm']);
 const publicMedia = new Set(['/exact-brand/global-master_app-icon.png', '/exact-brand/Rosie_Core_Command_Center__2_.png', '/exact-brand/manifest.json',
   '/exact-brand/directd-logo.png','/exact-brand/directd-art.png']);
-const chunk = /^\/exact-assets\/(auth|public|application|customer|account)\/[a-zA-Z0-9_-]+\.(js|css|woff2?|png|webp|svg|wasm)$/;
+const chunk = /^\/exact-assets\/(auth|public|application|customer|account|tester-gate|testeriq)\/[a-zA-Z0-9_-]+\.(js|css|woff2?|png|webp|svg|wasm)$/;
 const contentTypes = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8',
   '.json':'application/json','.webp':'image/webp','.png':'image/png','.webm':'video/webm','.glb':'model/gltf-binary',
   '.rml':'application/octet-stream','.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml','.wasm':'application/wasm'};
@@ -41,7 +41,7 @@ async function serve(request, relative) {
 const redirect = path => new Response(null,{status:302,headers:{...headers,location:path}});
 const deny = (status,error) => Response.json({error},{status,headers});
 
-export async function serveExactSite(request, resolveAccess, resolveCustomer) {
+export async function serveExactSite(request, resolveAccess, resolveCustomer, hasTesterSeat) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!['GET','HEAD'].includes(request.method)) return deny(405,'method_not_allowed');
@@ -67,6 +67,12 @@ export async function serveExactSite(request, resolveAccess, resolveCustomer) {
   }
   const current = hasCookies ? await resolveAccess(request) : null;
   if (!current && hasCookies && resolveCustomer && await resolveCustomer(request)) {
+    if (asset?.[1]==='tester-gate')return serve(request,'tester-gate'+path);
+    if (path==='/apps/testeriq' || asset?.[1]==='testeriq') {
+      const active=hasTesterSeat && await hasTesterSeat(request);
+      if (asset)return active?serve(request,'testeriq'+path):deny(403,'active_testeriq_seat_required');
+      return serve(request,(active?'testeriq':'tester-gate')+'/index.html');
+    }
     if (path==='/customer/home') return serve(request,'account/index.html');
     if (path==='/dashboard') return redirect('/customer/home');
     if (asset?.[1]==='account') return serve(request,'account'+path);
@@ -80,6 +86,7 @@ export async function serveExactSite(request, resolveAccess, resolveCustomer) {
   }
   const isAdmin = current.actor.grant === 'administrator';
   if (asset) {
+    if (asset[1]==='testeriq' || asset[1]==='tester-gate') return deny(403,'verified_product_account_required');
     if (asset[1] === 'application' && !isAdmin) return deny(403,'core_administrator_required');
     return serve(request,asset[1]+path);
   }

@@ -520,7 +520,7 @@ export const functionPorts = {
   "coreTesterIQGrantReadiness": "admin-read",
   "coreTesterIQInternalQaTicket": "unported",
   "coreTesterIQObservations": "unported",
-  "coreTesterIQSeatAdmin": "unported",
+  "coreTesterIQSeatAdmin": "host-product-membership",
   "coreTesterIQSso": "unported",
   "coreTesterIQStorage": "unported",
   "coreTesterIQTicketIntake": "unported",
