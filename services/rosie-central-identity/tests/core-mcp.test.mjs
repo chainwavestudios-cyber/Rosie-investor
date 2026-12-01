@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import http from 'node:http';
+import {once} from 'node:events';
 import {generateKeyPair,SignJWT} from 'jose';
 import test from 'node:test';
 import {createCoreMcp} from '../core-mcp/index.mjs';
 import {chatgptClient,verifyChatGPTAssertion} from '../core-mcp/oauth.mjs';
+import {createNativeOperatorHandler} from '../native-operator-service.mjs';
 
 const origin='https://core.rosieai.tech';
 const resource=origin+'/mcp';
@@ -50,4 +53,18 @@ test('client assertion verifies ChatGPT identity, audience, expiry, signature an
   await assert.rejects(verifyChatGPTAssertion(await assertion('https://foreign.invalid'),audience,publicKey));
   await assert.rejects(verifyChatGPTAssertion(await assertion(chatgptClient,'10m'),audience,publicKey));
   await assert.rejects(verifyChatGPTAssertion(await assertion(chatgptClient,'2m',''),audience,publicKey));
+});
+
+test('native HTTP adapter preserves MCP negotiation and bearer headers',async t=>{
+  const exactPool={async query(){return {rows:[{id:'doc:fixture',title:'Local fixture'}]};}};
+  const identity={pool:{async query(){return {rows:[{scope:'core.read',expiry:Math.floor(Date.now()/1000)+600}]};}}};
+  const mcp=createCoreMcp({origin,secret:'local-fixture-only',identity,exactPool});
+  const server=http.createServer(createNativeOperatorHandler({identity,origin,coreMcp:mcp}));
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const response=await fetch('http://127.0.0.1:'+server.address().port+'/mcp',{method:'POST',
+    headers:{accept:'application/json, text/event-stream','content-type':'application/json','mcp-protocol-version':'2025-11-25',authorization:'Bearer '+token},
+    body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name:'search',arguments:{query:'fixture'}}})});
+  assert.equal(response.status,200);
+  assert.equal((await wireJson(response)).result.structuredContent.results[0].id,'doc:fixture');
 });

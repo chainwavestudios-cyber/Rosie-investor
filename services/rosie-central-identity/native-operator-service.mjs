@@ -193,7 +193,12 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     let response;
     try {
       const requestHeaders = new Headers();
-      for (const name of ['cookie', 'content-type', 'origin', 'sec-fetch-site']) {
+      const method = incoming.method;
+      const url = new URL(incoming.url, origin);
+      const mcpRequest=coreMcp&&isCoreMcpPath(url.pathname);
+      const fields=['cookie','content-type','origin','sec-fetch-site'];
+      if(mcpRequest)fields.push('accept','authorization','mcp-protocol-version','mcp-method','mcp-name');
+      for (const name of fields) {
         if (typeof incoming.headers[name] === 'string') requestHeaders.set(name, incoming.headers[name]);
       }
       // Only the public acceptance ingress can supply this single client address.
@@ -203,12 +208,10 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       if(edgePeer)requestHeaders.set('x-rosie-enrollment-peer',edgePeer);
       const clientIp = edgePeer||incoming.socket.remoteAddress;
       if (typeof clientIp === 'string' && clientIp.length <= 64) requestHeaders.set('x-forwarded-for', clientIp);
-      const method = incoming.method;
-      const url = new URL(incoming.url, origin);
       let body;
       const rcisPost = method === 'POST' && url.pathname === rolesPath && requestHeaders.get('origin') === origin;
       const warRoomPost = method === 'POST' && url.pathname === '/native/war-room/command' && requestHeaders.get('origin') === origin;
-      const mcpPost=method==='POST'&&coreMcp&&isCoreMcpPath(url.pathname);
+      const mcpPost=method==='POST'&&mcpRequest;
       if (mcpPost || (method === 'POST' && (url.pathname.startsWith('/native/exact-api/') || url.pathname===originalGoogleStartPath) && requestHeaders.get('origin') === origin)) {
         const chunks = [];
         let length = 0;
