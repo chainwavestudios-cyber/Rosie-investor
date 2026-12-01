@@ -7,7 +7,7 @@ import { catalogFields } from '../exact-catalog-read/catalog-contracts.mjs';
 import {handleProductBible} from '../exact-rebuild-program/product-bible.mjs';
 import {handleRebuildService} from '../exact-rebuild-services/services.mjs';
 import {handleBrandStudio} from '../exact-brand-studio/brand-studio.mjs';
-import { documentRead, requireRevisionKey } from '../exact-catalog-read/library.mjs';
+import { documentRead, readHistoricalBible, requireRevisionKey } from '../exact-catalog-read/library.mjs';
 import {handleProviderVault} from './provider-vault.mjs';
 import {handleVipReadiness} from './vip-support-readiness.mjs';
 
@@ -239,6 +239,7 @@ export async function handleExactApi(request, { origin, actor, access, pool, bra
     if (catalog && actor.organization!=='rosie-core-internal') reject('forbidden');
     if (catalog && request.headers.get('sec-fetch-site')==='cross-site') reject('forbidden');
     let body=await jsonBody(request,16384);
+    if(library && body.operation==='historical_v4')return reply(await readHistoricalBible(pool,body,request,origin,reject));
     if (library) body=documentRead(body,catalogFields.CoreDocument,reject);
     if (name==='CoreDocumentRevision') requireRevisionKey(body,reject);
     const plan = exactQuery(name,body);

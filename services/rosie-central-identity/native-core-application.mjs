@@ -14,6 +14,7 @@ import {createGmailConnection,gmailCallbackPath,gmailConnectPath,gmailConnection
 import {acceptanceHost,brandedCoreEnabled,brandedCoreOrigin} from './native-host-config.mjs';
 import {createPersonalGoogle,isPersonalGooglePath} from './exact-google-personal/google.mjs';
 import {listCoreUsers} from './core/user-directory.mjs';
+import {directiveSourcePrefix,downloadDirectiveSource} from './exact-document-sources/download.mjs';
 import {customerProducts, handleTesterSeat} from './acceptance-tester-seat/seat.mjs';
 
 const warRoom = '/native/war-room';
@@ -59,7 +60,7 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     const actor = await identity.getOperator(request);
     if (!actor?.active || actor.environment !== 'staging') return null;
     const { rows } = await identity.pool.query(`
-      SELECT tenant_id, tenant_name, workspace_id, workspace_name, seat_id
+      SELECT subject, tenant_id, tenant_name, workspace_id, workspace_name, seat_id
       FROM native_core_customer_staging_access
       WHERE subject = $1 AND revoked_at IS NULL AND expires_at > now()
       ORDER BY tenant_name, workspace_name LIMIT 2`, [actor.subject]);
@@ -98,6 +99,8 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
         }
         const current = await resolveAccess(request);
         if (enrollment && apiPath === 'admin/users') return await listCoreUsers(request,{identity,current,origin});
+        if (enrollment && apiPath.startsWith(directiveSourcePrefix))
+          return await downloadDirectiveSource(request,{current,origin,pool:exactPool,key:apiPath.slice(directiveSourcePrefix.length)});
         if (!current && enrollment && ['auth/me','functions/coreCustomerHome'].includes(apiPath)) {
           const profile=await enrollment.customer(request);
           if (profile) {
