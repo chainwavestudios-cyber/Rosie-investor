@@ -11,6 +11,11 @@ const protectedDirectory = `
       AND g.organization = 'rosie-core-internal' AND g.role = 'administrator'
       AND g.revoked_at IS NULL AND g.expires_at > now()
       AND a.seat_id = $3 AND a.revoked_at IS NULL AND a.expires_at > now()
+      AND NOT EXISTS (
+        SELECT FROM public.native_core_customer_staging_access other
+        WHERE other.subject = u.id AND other.seat_id <> a.seat_id
+          AND other.revoked_at IS NULL AND other.expires_at > now()
+      )
   )
   SELECT EXISTS (SELECT FROM authorized) AS allowed, ARRAY (
     SELECT jsonb_build_object(

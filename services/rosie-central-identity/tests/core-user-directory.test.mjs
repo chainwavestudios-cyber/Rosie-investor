@@ -18,6 +18,7 @@ test('the central user directory checks MFA and a current seat without returning
       assert.match(sql,/m\.session_id = s\.id/);
       assert.match(sql,/g\.revoked_at IS NULL/);
       assert.match(sql,/a\.revoked_at IS NULL/);
+      assert.match(sql,/other\.subject = u\.id AND other\.seat_id <> a\.seat_id/);
       assert.deepEqual(params,['live-session','admin','seat','prior']);
       return {rows:[{allowed:true,users:[{id:'private-id',email:'sample@example.test',name:'Sample',role:'customer',status:'active'}]}]};
     }},
