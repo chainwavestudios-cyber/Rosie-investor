@@ -8,6 +8,11 @@ const browserPaths = new Set([
   '/verify-email', '/forgot-password', '/reset-password', '/consent',
   '/link/approve', '/connect/directd/google',
 ]);
+const rebuiltBrowserPages = new Map([
+  ['/native/operations','/dashboard'], ['/native/operations/preview','/'],
+  ['/native/customer/home','/customer/home'], ['/native/customer/updates','/customer/home?view=updates'],
+  ['/native/customer/guide','/customer/home?view=help'], ['/native/admin','/admin'],
+]);
 
 export function createIdentityServer(env = process.env) {
   let nativeOperator;
@@ -24,6 +29,12 @@ export function createIdentityServer(env = process.env) {
   response.setHeader('Referrer-Policy', 'no-referrer');
   response.setHeader('X-Content-Type-Options', 'nosniff');
 
+  if (env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true' && readOnly &&
+      rebuiltBrowserPages.has(path) && (request.headers.accept || '').split(',').some(type=>type.trim().split(';')[0] === 'text/html')) {
+    response.writeHead(302,{Location:rebuiltBrowserPages.get(path)});
+    response.end();
+    return;
+  }
   const serveRecoveredCore = env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true' && isExactSitePath(path);
   if (serveRecoveredCore && readOnly && (request.url || '/').split('?')[0] !== path && !path.startsWith('//')) {
     response.writeHead(308,{Location:path + new URL(request.url,'http://localhost').search});
