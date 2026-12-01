@@ -9,6 +9,7 @@ import {handlePublicBrand,isPublicBrandPath} from './exact-rebuild-brand/public-
 import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 import {createCustomerEnrollment} from './customer-enrollment/enrollment.mjs';
+import {customerProducts, handleTesterSeat} from './acceptance-tester-seat/seat.mjs';
 
 const warRoom = '/native/war-room';
 export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isPublicBrandPath(path) ||
@@ -22,6 +23,18 @@ const deny = (status, error) => Response.json({ ok: false, error }, { status, he
 // Tenant and seat scope is re-read from Core on every application request.
 export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env, deliverRegistrationCode }) {
   const enrollment=createCustomerEnrollment({env,identity,deliver:deliverRegistrationCode});
+  const testerContext = enrollment && {
+    origin,
+    pool: identity.pool,
+    resolveSession: request => identity.auth.api.getSession({
+      headers: request.headers, query: {disableCookieCache: true},
+    }),
+  };
+  async function hasTesterSeat(request) {
+    if (!testerContext) return false;
+    const products = await customerProducts(request, testerContext);
+    return products.some(product => product.key === 'testeriq' && product.state === 'registered');
+  }
   async function resolveAccess(request) {
     const actor = await identity.getOperator(request);
     if (!actor?.active || actor.environment !== 'staging') return null;
@@ -39,10 +52,12 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     try {
       if (isPublicBrandPath(url.pathname)) return await handlePublicBrand(request,{pool:exactPool,origin});
       if (url.pathname.startsWith('/core-brand-assets/')) return await serveBrandArtwork(request,resolveAccess);
-      if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess,enrollment?.customer);
+      if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess,enrollment?.customer,hasTesterSeat);
       if (url.pathname.startsWith('/native/exact-api/')) {
         if (request.method === 'POST' && request.headers.get('origin') !== origin) return deny(403,'native_origin_required');
         const apiPath = url.pathname.slice('/native/exact-api/'.length);
+        if (testerContext && apiPath === 'functions/coreTesterIQSeatAdmin')
+          return await handleTesterSeat(request, testerContext);
         if (enrollment && ['auth/register','auth/resend-otp','auth/verify-otp'].includes(apiPath))
           return await enrollment.handle(request);
         if (apiPath === 'auth/settings' || apiPath === 'app/public-settings') {
@@ -56,8 +71,16 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
           const profile=await enrollment.customer(request);
           if (profile) {
             if(apiPath==='auth/me' && request.method==='GET')return Response.json(profile,{headers});
-            if(apiPath==='functions/coreCustomerHome' && request.method==='POST')
-              return Response.json({products:[],productsPartial:false,directDConnected:false,billing:[],availableCredits:null,news:[]},{headers});
+            if(apiPath==='functions/coreCustomerHome' && request.method==='POST') {
+              const home = {products:[],productsPartial:false,directDConnected:false,billing:[],availableCredits:null,news:[]};
+              try {
+                home.products = await customerProducts(request, testerContext);
+              } catch (error) {
+                if (error.status === 403) return deny(403, 'verified_core_account_required');
+                home.productsPartial = true;
+              }
+              return Response.json(home,{headers});
+            }
             return deny(405,'method_not_allowed');
           }
         }
