@@ -9,6 +9,8 @@ import { createNativeRcisConsole } from './native-rcis-console.mjs';
 import {renderClientAddress} from './customer-enrollment/peer.mjs';
 import {originalGoogleStartPath} from './exact-google-personal/google.mjs';
 import {createCoreMcp,isCoreMcpPath} from './core-mcp/index.mjs';
+import {cctasHeaders,createCctasHandler,isCctasPath} from './cctas/http.mjs';
+import {createCctasStore} from './cctas/store.mjs';
 
 const rolesPath = '/native/roles';
 const enrollmentPath = '/native/auth/reset-password';
@@ -88,11 +90,30 @@ export function nativeOperatorService(env = process.env) {
   const checkIdentityDatabase = profile===acceptanceHost
     ? async ()=>(await identity.pool.query(acceptanceReadinessSql)).rows[0]?.ready===true : null;
   const rcisKey = profile === acceptanceHost ? undefined : env.ROSIE_NATIVE_RCIS_STAGING_HMAC_KEY;
+  let cctas;
+  if (profile === acceptanceHost && coreEnabled && brandedCoreEnabled(env) && env.ROSIE_NATIVE_CCTAS_PILOT_ENABLED === 'true') {
+    try {
+      const url = new URL(env.ROSIE_NATIVE_SWITCHBOARD_DATABASE_URL);
+      const keys = {intake:env.ROSIE_CCTAS_INTAKE_KEY,worker:env.ROSIE_CCTAS_WORKER_KEY,guardian:env.ROSIE_CCTAS_GUARDIAN_KEY};
+      const worker = env.ROSIE_CCTAS_TRIAGE_AGENT_ID;
+      if (url.protocol !== 'postgresql:' || url.hostname !== acceptanceHost.neonHost ||
+          url.pathname !== '/rosie_core_native_staging' || url.username !== 'rosie_cctas_runtime' ||
+          !url.password || url.search !== '?sslmode=verify-full' || url.hash || url.port ||
+          !/^A[0-9]{2,4}$/.test(worker ?? '') || Object.values(keys).some(key => typeof key !== 'string' || key.length < 40) ||
+          new Set(Object.values(keys)).size !== 3) throw Error('invalid_cctas_pilot_configuration');
+      const pool = new pg.Pool({connectionString:url.href,max:3,connectionTimeoutMillis:4000,statement_timeout:5000});
+      cctas = {store:createCctasStore(pool),keys,worker};
+    } catch {
+      console.error('native_cctas_pilot_configuration_unavailable');
+    }
+  }
   function forOrigin(origin,identity) {
     const coreApplication=coreEnabled?createNativeCoreApplication({identity,commandPool,operationsPool,exactPool,brandPool,origin,env}):null;
     const coreMcp=origin===brandedCoreOrigin&&exactPool
       ?createCoreMcp({origin,identity,exactPool,secret:env.ROSIE_NATIVE_IDENTITY_SECRET}):null;
-    return createNativeOperatorHandler({identity,origin,rcisKey,coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase});
+    const switchboard = cctas && origin === brandedCoreOrigin
+      ? createCctasHandler({origin,resolveOperator:identity.getOperator,...cctas}) : null;
+    return createNativeOperatorHandler({identity,origin,rcisKey,coreApplication,coreMcp,switchboard,checkApplicationDatabase,checkIdentityDatabase});
   }
   const provider=forOrigin(origin,identity);
   if(!brandedCoreEnabled(env))return provider;
@@ -105,13 +126,14 @@ export function nativeOperatorService(env = process.env) {
   };
 }
 
-export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase }) {
+export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,coreMcp,switchboard,checkApplicationDatabase,checkIdentityDatabase }) {
   const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
     ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
       key: rcisKey, transport: rcisTransport }) : null;
   async function handle(request) {
     const url = new URL(request.url);
     if (url.origin !== origin) return denied(403, 'native_origin_required');
+    if (isCctasPath(url.pathname)) return switchboard ? switchboard(request) : denied(404,'native_route_not_found');
     if (isCoreMcpPath(url.pathname)) return coreMcp ? coreMcp(request) : denied(404, 'native_route_not_found');
     if (url.pathname === '/native/health' && request.method === 'GET') {
       if (!identity) return json({ ok: true, environment: 'staging', operator_login_enabled: false });
@@ -196,8 +218,10 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       const method = incoming.method;
       const url = new URL(incoming.url, origin);
       const mcpRequest=coreMcp&&isCoreMcpPath(url.pathname);
+      const switchboardRequest=switchboard&&isCctasPath(url.pathname);
       const fields=['cookie','content-type','origin','sec-fetch-site'];
       if(mcpRequest)fields.push('accept','authorization','mcp-protocol-version','mcp-method','mcp-name');
+      if(switchboardRequest)fields.push(...cctasHeaders);
       for (const name of fields) {
         if (typeof incoming.headers[name] === 'string') requestHeaders.set(name, incoming.headers[name]);
       }
@@ -222,7 +246,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
         }
         if (!response) body = Buffer.concat(chunks);
       }
-      const streamPost = rcisPost || warRoomPost;
+      const streamPost = rcisPost || warRoomPost || (method === 'POST' && switchboardRequest);
       if (streamPost) body = Readable.toWeb(incoming);
       if (method === 'POST' && authRoutes.has(url.pathname) && requestHeaders.get('origin') === origin) {
         try {
