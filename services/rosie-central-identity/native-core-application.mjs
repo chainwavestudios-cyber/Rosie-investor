@@ -1,14 +1,13 @@
 import { createWarRoomCommandHandler } from './warroom-command/http.mjs';
 import { normalizeMission, previewMission, reject } from './warroom-command/mission.mjs';
 import { missionTemplates } from './warroom-command/templates.mjs';
+import { customerRoute, hasWarRoomSeat, isCustomerRoute } from './core/customer-routes.mjs';
 
-const customerHome = '/native/customer/home';
 const warRoom = '/native/war-room';
-export const isNativeCoreApplicationPath = path => path === customerHome || path === warRoom || path.startsWith(`${warRoom}/`);
+export const isNativeCoreApplicationPath = path => isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 const deny = (status, error) => Response.json({ ok: false, error }, { status, headers });
-const escapeHtml = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
@@ -35,10 +34,8 @@ export function createNativeCoreApplication({ identity, commandPool, origin }) {
       if (!current) return deny(401, 'native_core_session_required');
       if (!current.access) return deny(403, 'native_core_customer_grant_required');
       const { actor, access } = current;
-      if (url.pathname === customerHome) {
-        const content = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rosie Core · Customer Home</title><main><h1>Customer Home</h1><p>Staging QA workspace</p><h2>${escapeHtml(access.tenant_name)}</h2><h3>War Room</h3><p>${escapeHtml(access.workspace_name)} · Tester seat</p><a href="${warRoom}">Open War Room</a><p><a href="/native/login">Core session and sign-out</a></p></main></html>`;
-        return new Response(content, { headers: { ...headers, 'content-type': 'text/html; charset=utf-8' } });
-      }
+      if (isCustomerRoute(url.pathname)) return await customerRoute({request, actor, access, pool: identity.pool});
+      if (!hasWarRoomSeat(access)) return deny(403, 'war_room_workspace_grant_required');
       const operator = { ...actor, organization: access.tenant_id, targets: ['war-room'], templates: ['scoped-engineering'], canCommand: false };
       const console = createWarRoomCommandHandler({ origin, prefix: warRoom, resolveOperator: async () => operator,
         service: {

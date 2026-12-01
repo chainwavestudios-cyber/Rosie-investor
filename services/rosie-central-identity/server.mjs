@@ -2,10 +2,8 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { nativeOperatorService } from './native-operator-service.mjs';
 
-const coreOrigin = 'https://core.rosieai.tech';
-const coreDashboard = new URL('/dashboard', coreOrigin).href;
 const browserPaths = new Set([
-  '/', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
+  '/', '/dashboard', '/admin', '/login', '/signup', '/account', '/setup-mfa', '/two-factor',
   '/verify-email', '/forgot-password', '/reset-password', '/consent',
   '/link/approve', '/connect/directd/google',
 ]);
@@ -36,7 +34,7 @@ export function createIdentityServer(env = process.env) {
   }
 
   if (readOnly && browserPaths.has(path)) {
-    response.writeHead(302, { Location: coreDashboard });
+    response.writeHead(302, { Location: '/native/login' });
     response.end();
     return;
   }
@@ -44,14 +42,14 @@ export function createIdentityServer(env = process.env) {
   response.setHeader('Content-Type', 'application/json; charset=utf-8');
   if (readOnly && path === '/health') {
     response.writeHead(200);
-    response.end(JSON.stringify({ ok: true, mode: 'redirect-only' }));
+    response.end(JSON.stringify({ ok: true, mode: 'native-staging' }));
     return;
   }
 
   response.writeHead(410);
   response.end(JSON.stringify({
     error: 'retired_identity_service',
-    identityAuthority: coreOrigin,
+    signIn: '/native/login',
   }));
   });
 }

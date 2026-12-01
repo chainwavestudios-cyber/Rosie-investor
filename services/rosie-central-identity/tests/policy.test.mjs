@@ -27,7 +27,7 @@ test('client and redirect permissions fail closed',()=>{
  assert.match(source,/clientPrivileges:async\(\)=>false/);
  assert.match(source,/resourcePrivileges:async\(\)=>false/);
 });
-test('retired host redirects browser entry points to Core and rejects identity API requests',async t=>{
+test('browser entry points stay on native staging and retired identity APIs stay closed',async t=>{
  const host=createIdentityServer({}).listen(0,'127.0.0.1');
  await once(host,'listening');
  t.after(()=>new Promise(resolve=>host.close(resolve)));
@@ -36,7 +36,7 @@ test('retired host redirects browser entry points to Core and rejects identity A
  for(const path of ['/','/login','/signup','/forgot-password','/reset-password?token=example','/link/approve?code=example','/consent']){
   const response=await request(path);
   assert.equal(response.status,302);
-  assert.equal(response.headers.get('location'),'https://core.rosieai.tech/dashboard');
+  assert.equal(response.headers.get('location'),'/native/login');
   assert.equal(response.headers.get('referrer-policy'),'no-referrer');
  }
  for(const path of ['/api/auth','/api/links','/api/connectors','/api/identity/config','/api/identity/consent-context','/.well-known/openid-configuration','/ui.js']){
@@ -45,7 +45,7 @@ test('retired host redirects browser entry points to Core and rejects identity A
   assert.equal((await response.json()).error,'retired_identity_service');
  }
  assert.equal((await request('/login','POST')).status,410);
- assert.equal((await (await request('/health')).json()).mode,'redirect-only');
+ assert.equal((await (await request('/health')).json()).mode,'native-staging');
  assert.equal((await request('/native/login')).status,503);
  assert.equal((await (await request('/native/health')).json()).operator_login_enabled,false);
 });

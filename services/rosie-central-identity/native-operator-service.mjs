@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 import { createNativeCoreApplication, isNativeCoreApplicationPath } from './native-core-application.mjs';
+import { coreSourceRevision } from './core/customer-routes.mjs';
 import { Readable } from 'node:stream';
 import { createNativeIdentity, nativeOrigin, nativeServiceId } from './native-operator-auth.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
@@ -46,7 +47,8 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
     if (url.pathname === '/native/health' && request.method === 'GET') {
       if (!identity) return json({ ok: true, environment: 'staging', operator_login_enabled: false });
       await identity.pool.query('SELECT subject FROM native_core_operator_grants LIMIT 0');
-      return json({ ok: true, environment: 'staging', operator_login_enabled: true });
+      return json({ ok: true, environment: 'staging', operator_login_enabled: true,
+        ...(coreApplication ? {core_source_revision: coreSourceRevision} : {}) });
     }
     if (!identity) return denied(503, 'native_operator_login_disabled');
     if (isNativeCoreApplicationPath(url.pathname)) return coreApplication ? coreApplication(request) : denied(503, 'native_core_application_disabled');
@@ -227,7 +229,7 @@ function loginClient() {
   async function session() {
     const current = await api('/native/session');
     const home = get('customer-home');
-    if (home) home.hidden = !current.ok;
+    if (home) home.hidden = current.status !== 200;
     login.hidden = current.status !== 401;
     signOut.hidden = current.status !== 200 && current.status !== 403;
     get('agent-messages').hidden = current.status !== 200;

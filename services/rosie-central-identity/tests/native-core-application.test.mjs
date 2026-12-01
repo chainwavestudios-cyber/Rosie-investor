@@ -10,7 +10,7 @@ const fixture = createNativeCoreApplication({ origin, identity: {
     ? { subject: 'fixture-subject', environment: 'staging', organization: 'internal-staging', grant: 'tester', active: true } : null; },
   pool: { async query(_, parameters) {
     calls.push(parameters);
-    return { rows: granted ? [{ tenant_id: 'fixture-org', tenant_name: 'Fixture <Tenant>', workspace_id: 'fixture-workspace',
+    return { rows: granted ? [{ tenant_id: 'qa-native-core-staging', tenant_name: 'Fixture <Tenant>', workspace_id: 'warroom-qa-staging',
       workspace_name: 'War Room QA', seat_id: 'fixture-seat' }] : [] };
   } },
 }, commandPool: { async query(_, parameters) { calls.push(parameters); return { rowCount: 0 }; } } });
@@ -34,7 +34,7 @@ test('native QA can open Customer Home and the exact War Room workspace, while s
   assert.equal(body.workspace, 'War Room QA');
   assert.equal(body.seatId, 'fixture-seat');
   assert.equal(body.canCommand, false);
-  assert.deepEqual(calls.at(-1), ['fixture-org', null]);
+  assert.deepEqual(calls.at(-1), ['qa-native-core-staging', null]);
   assert.equal(body.canPreview, true);
   const preview = await request('war-room/command', undefined, command);
   assert.equal(preview.status, 200);
