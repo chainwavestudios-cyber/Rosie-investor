@@ -17,9 +17,9 @@ const codeFromRequest=request=>(request.headers.get('cookie')||'').split(';').ma
 const emailPattern=/^[A-Za-z0-9.!#$%&'*+\/=?^_{}`|~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
 const validPassword=password=>typeof password==='string' && password.length>=14 && password.length<=128;
 
-export function registrationMailer(env) {
+export function registrationMailer(env, getGmailRefreshToken) {
   if (env.ROSIE_SIGNUP_GMAIL_FROM) {
-    const gmail = gmailRegistrationMailer(env);
+    const gmail = gmailRegistrationMailer(env, globalThis.fetch, getGmailRefreshToken);
     return gmail && (({email,code})=>gmail({email, ...verificationMessage(code)}));
   }
   const host=env.ROSIE_SMTP_HOST,from=env.ROSIE_SMTP_FROM,user=env.ROSIE_SMTP_USER,pass=env.ROSIE_SMTP_PASSWORD;
@@ -37,12 +37,12 @@ function verificationMessage(code) {
   };
 }
 
-export function createCustomerEnrollment({env,identity,deliver}) {
+export function createCustomerEnrollment({env,identity,deliver,getGmailRefreshToken}) {
   if (!env || nativeHostProfile(env)!==acceptanceHost) return null;
   assertAcceptanceRuntime(env);
   const secret=env.ROSIE_NATIVE_IDENTITY_SECRET;
   if(typeof secret!=='string' || secret.length<48)throw Error('native_identity_config_invalid');
-  const send=deliver===undefined?registrationMailer(env):deliver;
+  const send=deliver===undefined?registrationMailer(env,getGmailRefreshToken):deliver;
   const digest=(purpose,...values)=>createHmac('sha256',secret).update(JSON.stringify(['core-customer-enrollment-v1',purpose,...values])).digest('hex');
   const origin=acceptanceHost.origin;
 

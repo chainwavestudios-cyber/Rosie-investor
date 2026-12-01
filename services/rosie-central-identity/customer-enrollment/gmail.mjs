@@ -1,10 +1,10 @@
-const tokenUrl = 'https://oauth2.googleapis.com/token';
+export const tokenUrl = 'https://oauth2.googleapis.com/token';
 const identityUrl = 'https://openidconnect.googleapis.com/v1/userinfo';
 const sendUrl = 'https://gmail.googleapis.com/gmail/v1/users/me/messages/send';
-const gmailScope = 'https://www.googleapis.com/auth/gmail.send';
-const senderPattern = /^[a-z0-9.]+@gmail\.com$/;
+export const gmailScope = 'https://www.googleapis.com/auth/gmail.send';
+export const senderPattern = /^[a-z0-9.]+@gmail\.com$/;
 
-async function googleJson(response, error) {
+export async function googleJson(response, error) {
   if (!response.ok) throw new Error(error);
   try {
     return await response.json();
@@ -13,15 +13,24 @@ async function googleJson(response, error) {
   }
 }
 
-export function gmailRegistrationMailer(env, request = globalThis.fetch) {
+export async function verifyGmailSender(authorization, sender, request) {
+  const identity = await googleJson(await request(identityUrl, {
+    headers: { authorization }, redirect: 'error', signal: AbortSignal.timeout(6000),
+  }), 'gmail_sender_unverified');
+  if (identity.email !== sender || identity.email_verified !== true) throw new Error('gmail_sender_mismatch');
+}
+
+export function gmailRegistrationMailer(env, request = globalThis.fetch, getRefreshToken) {
   const sender = env.ROSIE_SIGNUP_GMAIL_FROM;
   const clientId = env.ROSIE_SIGNUP_GOOGLE_CLIENT_ID;
   const clientSecret = env.ROSIE_SIGNUP_GOOGLE_CLIENT_SECRET;
-  const refreshToken = env.ROSIE_SIGNUP_GOOGLE_REFRESH_TOKEN;
-  if (!senderPattern.test(sender ?? '') || !clientId || !clientSecret || !refreshToken) return null;
+  if (!senderPattern.test(sender ?? '') || !clientId || !clientSecret ||
+      (!env.ROSIE_SIGNUP_GOOGLE_REFRESH_TOKEN && !getRefreshToken)) return null;
 
   let cached, refreshing;
   async function refresh() {
+    const refreshToken = env.ROSIE_SIGNUP_GOOGLE_REFRESH_TOKEN || await getRefreshToken?.();
+    if (!refreshToken) throw new Error('gmail_connection_required');
     const token = await googleJson(await request(tokenUrl, {
       method: 'POST',
       redirect: 'error',
@@ -36,10 +45,7 @@ export function gmailRegistrationMailer(env, request = globalThis.fetch) {
       throw new Error('gmail_token_invalid');
     }
     const authorization = 'Bearer ' + token.access_token;
-    const identity = await googleJson(await request(identityUrl, {
-      headers: { authorization }, redirect: 'error', signal: AbortSignal.timeout(6000),
-    }), 'gmail_sender_unverified');
-    if (identity.email !== sender || identity.email_verified !== true) throw new Error('gmail_sender_mismatch');
+    await verifyGmailSender(authorization, sender, request);
     cached = { authorization, expires: Date.now() + (Math.min(token.expires_in, 3600) - 60) * 1000 };
     return cached;
   }

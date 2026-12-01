@@ -10,13 +10,16 @@ import {handlePublicBrand,isPublicBrandPath} from './exact-rebuild-brand/public-
 import {serveBrandArtwork} from './exact-rebuild-media/media.mjs';
 import {handleExactCustomerHome} from './exact-customer/customer-home.mjs';
 import {createCustomerEnrollment} from './customer-enrollment/enrollment.mjs';
+import {createGmailConnection,gmailCallbackPath,gmailConnectPath,gmailConnectionUnavailable} from './customer-enrollment/gmail-connection.mjs';
+import {acceptanceHost} from './native-host-config.mjs';
 import {listCoreUsers} from './core/user-directory.mjs';
 import {customerProducts, handleTesterSeat} from './acceptance-tester-seat/seat.mjs';
 
 const warRoom = '/native/war-room';
+const isGmailPath = path => path === gmailConnectPath || path === gmailCallbackPath;
 export const isNativeCoreApplicationPath = path => path.startsWith('/native/exact-api/') || isPublicBrandPath(path) ||
   path.startsWith('/core-brand-assets/') || isExactSitePath(path) ||
-  isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
+  isGmailPath(path) || isOperationsPath(path) || isCustomerRoute(path) || path === warRoom || path.startsWith(`${warRoom}/`);
 const headers = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
   'content-security-policy': "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'" };
 const deny = (status, error) => Response.json({ ok: false, error }, { status, headers });
@@ -24,7 +27,8 @@ const deny = (status, error) => Response.json({ ok: false, error }, { status, he
 // The issuer, verified MFA and current tester grant stay in native Core IAM.
 // Tenant and seat scope is re-read from Core on every application request.
 export function createNativeCoreApplication({ identity, commandPool, operationsPool, exactPool, brandPool, origin, env, deliverRegistrationCode }) {
-  const enrollment=createCustomerEnrollment({env,identity,deliver:deliverRegistrationCode});
+  const gmail = origin === acceptanceHost.origin && env && createGmailConnection({env,pool:identity.pool,origin});
+  const enrollment=createCustomerEnrollment({env,identity,deliver:deliverRegistrationCode,getGmailRefreshToken:gmail?.refreshToken});
   const providerVault = enrollment ? providerVaultStatus(env, env.RENDER_SERVICE_ID) : null;
   const testerContext = enrollment && {
     origin,
@@ -53,6 +57,10 @@ export function createNativeCoreApplication({ identity, commandPool, operationsP
     const url = new URL(request.url);
     if (url.origin !== origin) return deny(403, 'native_origin_required');
     try {
+      if (isGmailPath(url.pathname)) {
+        if (!enrollment) return deny(404, 'not_found');
+        return gmail ? await gmail.handle(request,url) : gmailConnectionUnavailable();
+      }
       if (isPublicBrandPath(url.pathname)) return await handlePublicBrand(request,{pool:exactPool,origin});
       if (url.pathname.startsWith('/core-brand-assets/')) return await serveBrandArtwork(request,resolveAccess);
       if (isExactSitePath(url.pathname)) return await serveExactSite(request,resolveAccess,enrollment?.customer,hasTesterSeat);
