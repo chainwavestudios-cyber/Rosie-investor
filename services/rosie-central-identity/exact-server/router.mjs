@@ -2,6 +2,8 @@ import { fieldTypes, readRules, functionPorts, catalogs } from './source-contrac
 import { handleWorkflow } from './workflows.mjs';
 import { handleProgressRead } from '../exact-progress/progress.mjs';
 import { handleProgramRead } from '../exact-program/program.mjs';
+import { catalogFields } from '../exact-catalog-read/catalog-contracts.mjs';
+import { documentRead, requireRevisionKey } from '../exact-catalog-read/library.mjs';
 
 const root = '/native/exact-api/';
 const headers = { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' };
@@ -69,7 +71,8 @@ function valueFor(type, value) {
 }
 
 function exactQuery(entity, body) {
-  const types = fieldTypes[entity];
+  const catalog = Object.hasOwn(catalogFields, entity);
+  const types = catalog ? catalogFields[entity] : fieldTypes[entity];
   if (!types) reject('not_implemented');
   const field = name => {
     if (typeof name !== 'string' || !Object.hasOwn(types, name)) reject('invalid_request');
@@ -89,8 +92,9 @@ function exactQuery(entity, body) {
   const direction = order.startsWith('-') ? 'DESC' : 'ASC';
   const limit = op === 'get' ? 1 : body.limit ?? 50;
   const skip = body.skip ?? 0;
-  if (!Number.isSafeInteger(limit) || limit < 0 || limit > 500 ||
-      !Number.isSafeInteger(skip) || skip < 0 || skip > 10000) reject('invalid_request');
+  const brandLibrary = catalog && ['CoreBrandAsset','CoreBrandSheet'].includes(entity);
+  if (!Number.isSafeInteger(limit) || limit < 0 || limit > (brandLibrary ? 1000 : 500) ||
+      !Number.isSafeInteger(skip) || skip < 0 || skip > (brandLibrary ? 99000 : 10000)) reject('invalid_request');
   if (op === 'get' && (!hasText(body.id) || body.id.length > 512)) reject('invalid_request');
   const filter = op === 'get' ? {id: body.id} : body.filter ?? {};
   if (!plain(filter) || Object.keys(filter).length > 16) reject('invalid_request');
@@ -112,11 +116,11 @@ function exactQuery(entity, body) {
   const where = predicates.length ? 'WHERE ' + predicates.join(' AND ') : '';
   const sql = `SELECT CASE WHEN current_database() = 'rosie_core_native_staging' AND current_user = 'rosie_core_exact_reader'
     THEN (WITH limited AS MATERIALIZED (
-      SELECT ${projection}, record.${ident(sortKey)} AS __sort, record.id AS __id FROM rosie_core_exact.${ident(entity)} AS record
+      SELECT ${projection}, record.${ident(sortKey)} AS __sort, record.id AS __id FROM ${catalog ? 'rosie_core_catalog' : 'rosie_core_exact'}.${ident(entity)} AS record
       ${where} ORDER BY record.${ident(sortKey)} ${direction} NULLS LAST, record.id ASC LIMIT ${bind(limit)} OFFSET ${bind(skip)}
     ), projected AS MATERIALIZED (
       SELECT to_jsonb(limited) - '__sort' - '__id' AS item, __sort, __id FROM limited
-    ) SELECT CASE WHEN COALESCE((SELECT sum(octet_length(item::text)) FROM projected), 0) <= 1048576
+    ) SELECT CASE WHEN COALESCE((SELECT sum(octet_length(item::text)) FROM projected), 0) <= ${catalog ? 8388608 : 1048576}
       THEN (SELECT COALESCE(jsonb_agg(item ORDER BY __sort ${direction} NULLS LAST, __id ASC), '[]'::jsonb) FROM projected)
       END) END AS records`;
   return { sql, params, fields, types, op };
@@ -185,18 +189,27 @@ export async function handleExactApi(request, { origin, actor, access, pool } = 
       if (workflow) return workflow;
       return await publicCatalog(name, request);
     }
-    if (parts.length !== 3 || !['query','mutate'].includes(action)) reject('not_found');
+    const library = name==='CoreDocument' && action==='library';
+    if (parts.length !== 3 || (!library && !['query','mutate'].includes(action))) reject('not_found');
     requireAdministrator(actor, access);
     if (request.method !== 'POST') reject('method_not_allowed');
     if (action === 'mutate') reject('not_implemented');
     if (!Object.hasOwn(readRules, name)) reject('not_implemented');
     if (readRules[name] !== 'admin') reject('forbidden');
-    const program = await handleProgramRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
-    if (program) return program;
-    const progress = await handleProgressRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
-    if (progress) return progress;
-    if (!Object.hasOwn(fieldTypes, name)) reject('not_implemented');
-    const plan = exactQuery(name, await jsonBody(request, 16384));
+    if (!library) {
+      const program = await handleProgramRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
+      if (program) return program;
+      const progress = await handleProgressRead(kind, name, action, request, {actor,access,pool}, {reply,reject,jsonBody,requireAdministrator});
+      if (progress) return progress;
+    }
+    const catalog=Object.hasOwn(catalogFields,name);
+    if (!Object.hasOwn(fieldTypes,name) && !catalog) reject('not_implemented');
+    if (catalog && actor.organization!=='rosie-core-internal') reject('forbidden');
+    if (catalog && request.headers.get('sec-fetch-site')==='cross-site') reject('forbidden');
+    let body=await jsonBody(request,16384);
+    if (library) body=documentRead(body,catalogFields.CoreDocument,reject);
+    if (name==='CoreDocumentRevision') requireRevisionKey(body,reject);
+    const plan = exactQuery(name,body);
     if (!pool || typeof pool.query !== 'function') reject('unavailable');
     const { rows } = await pool.query(plan.sql, plan.params);
     if (rows.length !== 1) reject('unavailable');

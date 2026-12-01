@@ -52,9 +52,10 @@ export async function handleProgramRead(kind,name,action,request,{actor,access,p
     const data=await list(pool,'presentation','updated_date',1,reject,filter.doc_key);
     return reply({data});
   }
+  const fullPlanList=name==='CoreRosieBuildPlan' && body.limit===500;
   if (Object.keys(body).some(key=>!['operation','sort','limit','skip'].includes(key)) || body.operation!=='list' ||
       !(body.sort==='-created_date' || (body.sort==='-updated_date' && byUpdated.has(name))) ||
-      !Number.isSafeInteger(body.limit) || body.limit<0 || body.limit>200 || (body.skip??0)!==0) reject('not_implemented');
+      !Number.isSafeInteger(body.limit) || body.limit<0 || (body.limit>200 && !fullPlanList) || (body.skip??0)!==0) reject('not_implemented');
   const records=await list(pool,entities.get(name),body.sort==='-updated_date'?'updated_date':'created_date',body.limit,reject);
   return reply({data:records});
 }
