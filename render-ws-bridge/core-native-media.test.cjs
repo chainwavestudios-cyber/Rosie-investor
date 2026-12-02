@@ -164,3 +164,17 @@ test('Core stream initialization requires the dedicated transport and a durable 
   assert.equal(streams.get(other).core,false);
   assert.equal(streams.get(other).browser,false);
 });
+
+test('context-enabled Patch receives the ticket and only bounded diagnostic events from Core',async()=>{
+  const context={ticket_id:'5f41fa8a-7894-4056-bc4b-c9fb6d0b2b33',product:'core',
+    activity:[{event_type:'api_failure',page_path:'/projects/:id',element:'save',message:'HTTP_503'}]};
+  const init={event:'init',...ids,firstName:'Pat'};
+  const make=patch=>createNativeCoreMedia({env:{...env,CORE_VIP_TICKET_CONTEXT:'true'},fetchImpl:async(url,opts)=>{
+    assert.equal(opts.headers['x-rosie-support-context'],'1');
+    return Response.json({...receipt(init),...context,...patch});
+  }});
+  assert.deepEqual((await make({}).callback(init)).support_context,context);
+  for(const patch of [{ticket_id:''},{activity:[{...context.activity[0],page_path:'/untrusted/123'}]},
+    {activity:[{...context.activity[0],message:'arbitrary caller text'}]}])
+    await assert.rejects(make(patch).callback(init),/receipt unavailable/);
+});

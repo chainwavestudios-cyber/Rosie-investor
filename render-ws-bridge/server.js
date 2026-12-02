@@ -502,7 +502,11 @@ async function handleStreamStart(ws, streamSid, start, transport = 'fronter') {
     if (!initResp.pipeline?.valid || initResp.pipeline.version !== PIPELINE_VERSION) throw new Error('Relay pipeline is missing or outdated; update the relay.');
     session.leadId = initResp.leadId || leadId;
     if(session.core){
-      session.coreProviders={system:CORE_PATCH_SYSTEM,
+      const support=initResp.support_context;
+      const activity=support?'\nCore already opened the support ticket for '+support.product+
+        '. Recent verified browser events: '+JSON.stringify(support.activity):'';
+      session.coreTicketId=support?.ticket_id;
+      session.coreProviders={system:CORE_PATCH_SYSTEM+activity,
         rosieVoiceId:initResp.pipeline.cartesiaVoiceId,patchVoiceId:initResp.pipeline.patchCartesiaVoiceId};
       log('[CORE] Provider session accepted for',streamSid,'Deepgram + Claude Haiku 4.5 + Cartesia');
     }

@@ -39,6 +39,25 @@ async function receive(response) {
   }
 }
 
+const eventTypes=new Set(['click','navigation','tab_change','dead_click','api_failure','javascript_error','promise_rejection','console_error','render_error']);
+const pages=new Set(['/','/dashboard','/admin','/customer/home','/apps/testeriq','/native/war-room','/architecture',
+  '/hardware','/integrations','/integration-hub','/documentation','/brand-studio','/ai-credits','/projects','/operations',
+  '/billing','/connections','/marketplace','/login','/register','/settings','/projects/:id','/other']);
+const elements=new Set(['','button','a','tab','link','submit','core_qa_dead_link','core_vip_support_call',
+  'save','submit-ticket','launch','retry','deploy','publish','connect','support']);
+function ticketContext(receipt) {
+  if(!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(receipt.ticket_id||'') ||
+      !/^[a-z][a-z0-9-]{1,47}$/.test(receipt.product||'') || !Array.isArray(receipt.activity) || receipt.activity.length>5)
+    throw Error('Invalid support context');
+  for(const entry of receipt.activity) {
+    if(!entry || Object.keys(entry).length!==4 || !eventTypes.has(entry.event_type) || !pages.has(entry.page_path) ||
+        !elements.has(entry.element) || typeof entry.message!=='string' ||
+        !/^(?:|HTTP_[45][0-9]{2}|TypeError|ReferenceError|SyntaxError|RangeError|NetworkError|AbortError|suspected_no_visible_response)$/.test(entry.message))
+      throw Error('Invalid support activity');
+  }
+  return {ticket_id:receipt.ticket_id,product:receipt.product,activity:receipt.activity};
+}
+
 function sessionBootstrap(firstName) {
   return {leadId:'rosie_core_vip', support_role:'captain_patch',
     greeting:`Core Help Desk, Captain Patch here! What seems to be the problem, ${firstName}?`,
@@ -73,17 +92,19 @@ function createNativeCoreMedia({env, fetchImpl = globalThis.fetch}) {
     try {
       const response = await fetchImpl(CALLBACK, {method:'POST', redirect:'error', credentials:'omit', cache:'no-store',
         signal:AbortSignal.timeout(4500), headers:{'content-type':'application/json', accept:'application/json',
-          authorization:`Bearer ${bearer}`}, body:JSON.stringify(body)});
+          authorization:`Bearer ${bearer}`, ...(event==='init' && env.CORE_VIP_TICKET_CONTEXT==='true' && {'x-rosie-support-context':'1'})}, body:JSON.stringify(body)});
       const receipt = await receive(response);
       const expectedKeys = ['ok','contract','event','callSid','streamSid'];
+      const needsContext=event==='init' && env.CORE_VIP_TICKET_CONTEXT==='true';
       if (event === 'init') expectedKeys.push('support_role');
+      if (needsContext) expectedKeys.push('ticket_id','product','activity');
       if (event === 'patch_handoff') expectedKeys.push('accepted','case_key','support_role');
       if (!receipt || typeof receipt !== 'object' || Array.isArray(receipt) ||
           Object.keys(receipt).length !== expectedKeys.length || !expectedKeys.every(key => Object.hasOwn(receipt,key)) ||
           receipt.ok !== true || receipt.contract !== 'rosie.core.vip.media_receipt.v1' ||
           receipt.event !== event || receipt.callSid !== callSid || receipt.streamSid !== streamSid ||
           (event !== 'stop' && receipt.support_role !== 'captain_patch')) throw Error('Invalid receipt');
-      if (event === 'init') return sessionBootstrap(input.firstName);
+      if (event === 'init') return {...sessionBootstrap(input.firstName),...(needsContext && {support_context:ticketContext(receipt)})};
       if (event === 'stop') return {ok:true};
       if (receipt.accepted !== true || typeof receipt.case_key !== 'string' ||
           !/^patch-[0-9a-f]{32}$/.test(receipt.case_key)) throw Error('Invalid handoff');
