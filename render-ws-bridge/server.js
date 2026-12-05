@@ -43,6 +43,8 @@ const { WebSocket, WebSocketServer } = require('ws');
 const nodeCrypto = require('crypto');
 const {startPlainBobAgent} = require('./managed-voice-agent.cjs');
 const {installInsureIqBobTransport} = require('./insureiq-bob-adapter.cjs');
+const {createNativeCoreMedia,SYSTEM:CORE_PATCH_SYSTEM}=require('./core-native-media.cjs');
+const nativeCoreMedia=createNativeCoreMedia({env:process.env});
 const {installRosieCoreVoice} = require('./core-voice-adapter.cjs');
 const {classifyTechnicalIssue,PATCH_SYSTEM}=require('./core-support-routing.cjs');
 
@@ -201,7 +203,7 @@ app.get('/runtime', (req, res) => {
   res.set('Cache-Control', 'no-store');
   return res.json({ version: PIPELINE_VERSION, diagnosticsVersion: TTS_DIAGNOSTICS_VERSION, checkedAt: new Date().toISOString(),
     credentials: { deepgram: !!DEEPGRAM_API_KEY, elevenlabs: !!ELEVENLABS_API_KEY, cartesia: !!CARTESIA_API_KEY },
-    calls: Array.from(streams.values()).filter(s=>!s.browser).map(runtimeSnapshot),
+    calls: Array.from(streams.values()).filter(s=>!s.browser&&!s.core).map(runtimeSnapshot),
     lastCall: lastCall?.browser?null:lastCall,
   });
 });
@@ -223,7 +225,7 @@ app.post('/play', async (req, res) => {
   const s = streamSid && streams.get(streamSid);
   if (!s) return res.status(404).json({ error: 'stream_not_found' });
   // Fronter's privileged /play token is never an authorization for BOB audio.
-  if (s.browser) return res.status(403).json({error:'product_scope_mismatch'});
+  if (s.browser || s.core) return res.status(403).json({error:'product_scope_mismatch'});
   if (text) {
     // Per-utterance voice override is deliberately restricted to the corporate
     // founder transfer. Never modify session.config or other calls' voices.
@@ -347,11 +349,11 @@ app.get('/bob/runtime',(req,res)=>{
 const bobWss = new WebSocketServer({noServer:true,path:'/bob/ws'});
 const plainBobSessions=new Map();
 const insureIqBob=installInsureIqBobTransport({app,WebSocket,WebSocketServer,deepgramKey:DEEPGRAM_API_KEY,startPlainBobAgent});
-const coreVoice=installRosieCoreVoice({app,WebSocket,WebSocketServer,deepgramReady:!!DEEPGRAM_API_KEY,
- onStart:handleStreamStart,onAudio:handleInboundAudio,onMark:handleMark,onStop:handleStreamStop});
+const coreVoice=installRosieCoreVoice({app,WebSocket,WebSocketServer,providers:nativeCoreMedia.providers(),
+ onStart:(ws,sid,start)=>handleStreamStart(ws,sid,start,'core'),onAudio:handleInboundAudio,onMark:handleMark,onStop:handleStreamStop});
 // ONE HTTP upgrade listener owns both mutually exclusive paths. Fronter's
 // legacy /ws handshake and BOB's /bob/ws handshake never compete.
-if(WS_PATH==='/bob/ws')throw new Error('Legacy Twilio path may not overlap BOB route');
+if([coreVoice.path,insureIqBob.path,'/bob/ws'].includes(WS_PATH))throw new Error('Legacy Twilio path overlaps a reserved product route');
 server.on('upgrade',(req,socket,head)=>{
  let pathname='';
  try{pathname=new URL(req.url||'/', 'http://localhost').pathname}catch{socket.destroy();return}
@@ -422,7 +424,7 @@ bobWss.on('connection',(ws,req)=>{
       handleStreamStart(ws,streamSid,{
        streamSid,callSid:streamSid,
        customParameters:{leadId:streamSid,organizationId:ticket.org_id,browser:true,trainingPrompt}
-      });
+      },'bob');
     }
     const maxSeconds=Number(ticket.max_session_seconds);
     sessionTimer=setTimeout(()=>{try{ws.close(1000,'Authorized BOB time limit')}catch{}},
@@ -462,11 +464,11 @@ function meterTTS(session,streamSid,text){
  .catch(e=>log('[BOB] TTS meter outbox unavailable',String(e?.message||'').slice(0,130)));
 }
 // ── Stream lifecycle ────────────────────────────────────────────────────
-async function handleStreamStart(ws, streamSid, start) {
+async function handleStreamStart(ws, streamSid, start, transport = 'fronter') {
   const leadId = start.customParameters?.leadId || '';
   const session = {
-    browser:!!start.customParameters?.browser,
-    core:start.customParameters?.core===true,
+    browser:transport==='bob',
+    core:transport==='core',
     coreProviders:null,
     coreRole:'captain_patch',coreCaseKey:null,coreTurnSeq:0,
     trainingPrompt:String(start.customParameters?.trainingPrompt||'').slice(0,16000),
@@ -500,15 +502,12 @@ async function handleStreamStart(ws, streamSid, start) {
     if (!initResp.pipeline?.valid || initResp.pipeline.version !== PIPELINE_VERSION) throw new Error('Relay pipeline is missing or outdated; update the relay.');
     session.leadId = initResp.leadId || leadId;
     if(session.core){
-      const lease=initResp.providerLease;
-      if(!lease||typeof lease.anthropicKey!=='string'||lease.anthropicKey.length<16||
-         typeof lease.cartesiaKey!=='string'||lease.cartesiaKey.length<16||
-         typeof lease.system!=='string'||lease.system.length<60||
-         Math.abs(Date.now()-Number(lease.issuedAt||0))>60000)
-        throw Error('Core provider session bootstrap unavailable');
-      session.coreProviders={anthropicKey:lease.anthropicKey,cartesiaKey:lease.cartesiaKey,system:lease.system,
-        rosieVoiceId:String(initResp.pipeline.cartesiaVoiceId||''),
-        patchVoiceId:initResp.pipeline.patchCartesiaVoiceId==='3e39e9a5-585c-4f5f-bac6-5e4905c51095'?initResp.pipeline.patchCartesiaVoiceId:null};
+      const support=initResp.support_context;
+      const activity=support?'\nCore already opened the support ticket for '+support.product+
+        '. Recent verified browser events: '+JSON.stringify(support.activity):'';
+      session.coreTicketId=support?.ticket_id;
+      session.coreProviders={system:CORE_PATCH_SYSTEM+activity,
+        rosieVoiceId:initResp.pipeline.cartesiaVoiceId,patchVoiceId:initResp.pipeline.patchCartesiaVoiceId};
       log('[CORE] Provider session accepted for',streamSid,'Deepgram + Claude Haiku 4.5 + Cartesia');
     }
     if(session.core){
@@ -519,6 +518,7 @@ async function handleStreamStart(ws, streamSid, start) {
       if(receipt?.ok!==true||receipt?.accepted!==true||
          receipt.support_role!=='captain_patch'||!/^patch-[a-f0-9]{32}$/i.test(receipt.case_key||''))
         throw Error('Direct Patch support case not acknowledged');
+      if(session.stopping)return;
       session.coreCaseKey=receipt.case_key;
       if(session.coreProviders.patchVoiceId)
         initResp.pipeline.cartesiaVoiceId=session.coreProviders.patchVoiceId;
@@ -667,7 +667,7 @@ async function handleStreamStop(streamSid) {
     deepgram_results:session.coreSttResults,nonempty_results:session.coreNonemptyResults,
     speech_final_events:session.coreSpeechFinals,stt_state:session.stt?.state||'unknown'
   }));
-  lastCall = { ...runtimeSnapshot(session), state: 'completed' };
+  if (!session.core) lastCall = { ...runtimeSnapshot(session), state: 'completed' };
   log('stream stop', streamSid, 'dur', Math.round((Date.now() - session.startedAt) / 1000) + 's');
 }
 
@@ -676,7 +676,8 @@ function openDeepgram(session, streamSid) {
   const sttModel = session.config.sttModel || 'nova-2';
   const isFlux = sttModel.startsWith('flux');
   session.stt = { model: sttModel, state: 'connecting', at: new Date().toISOString() };
-  if (!DEEPGRAM_API_KEY) {
+  const sttKey=session.core?nativeCoreMedia.provider('deepgram'):DEEPGRAM_API_KEY;
+  if (!sttKey) {
     session.stt.state = 'error'; session.stt.error = 'Deepgram key missing';
     log('no DEEPGRAM_API_KEY, skipping STT');
     return;
@@ -699,7 +700,7 @@ function openDeepgram(session, streamSid) {
   }
 
   const dgWs = new WebSocket(`wss://api.deepgram.com/${endpoint}?${params}`, {
-    headers: { Authorization: `Token ${DEEPGRAM_API_KEY}` },
+    headers: { Authorization: `Token ${sttKey}` },
   });
 
   dgWs.on('upgrade',(response)=>{
@@ -1054,7 +1055,7 @@ async function streamCartesiaTTS(text, streamSid, session, generation) {
   let markSent = false;
   const clean = value => {
     let message = String(value || '');
-    for(const key of [CARTESIA_API_KEY,session.coreProviders?.cartesiaKey])
+    for(const key of [session.core?nativeCoreMedia.provider('cartesia'):CARTESIA_API_KEY])
       if(key)message=message.split(key).join('[redacted]');
     return message.slice(0, 500);
   };
@@ -1116,7 +1117,7 @@ async function streamCartesiaTTS(text, streamSid, session, generation) {
   }
 
   try {
-    const cartesiaKey=session.core?session.coreProviders?.cartesiaKey:CARTESIA_API_KEY;
+    const cartesiaKey=session.core?nativeCoreMedia.provider('cartesia'):CARTESIA_API_KEY;
     if(!cartesiaKey)throw Error('Core Cartesia session credential unavailable');
     const res = await fetch('https://api.cartesia.ai/tts/bytes', {
       method: 'POST',redirect:'error',
@@ -1355,7 +1356,7 @@ async function generateTTS(text, config = {}, session = null) {
 }
 
 async function coreClaudeTurn(session){
- const auth=session.coreProviders?.anthropicKey;
+ const auth=session.core?nativeCoreMedia.provider('anthropic'):'';
  if(!session.core||!auth)throw Error('Core Claude session unavailable');
  const conversation=session.conversation.slice(-16).map(m=>({
   role:m.role==='assistant'?'assistant':'user',
@@ -1475,10 +1476,13 @@ async function callRelay(payload) {
   const isCore=payload._coreTransport===true||streams.get(payload.streamSid)?.core===true;
   const isBob=!isCore&&(payload._bobTransport===true||streams.get(payload.streamSid)?.browser===true);
   const { _bobTransport, _coreTransport, ...safePayload }=payload;
-  if(isCore&&!coreVoice.ready().ready)throw Error('Core voice bridge disabled');
+  if(isCore){
+    if(!coreVoice.ready().ready)throw Error('Core voice bridge disabled');
+    return nativeCoreMedia.callback(safePayload);
+  }
   if(isBob && !bobBridgeReadiness().ready)throw new Error('BOB callback disabled or unconfigured');
-  const endpoint=isCore?'https://rosie-ai-core-46e10df3.base44.app/functions/coreRosieVoiceMediaRelay':isBob?BOB_APP_WEBHOOK_URL:APP_WEBHOOK_URL;
-  const bearer=isCore?(process.env.CORE_ROSIE_RELAY_AUTH||''):isBob?BOB_APP_AUTH_TOKEN:APP_AUTH_TOKEN;
+  const endpoint=isBob?BOB_APP_WEBHOOK_URL:APP_WEBHOOK_URL;
+  const bearer=isBob?BOB_APP_AUTH_TOKEN:APP_AUTH_TOKEN;
   if(!endpoint)throw new Error(isBob?'BOB callback not configured':'APP_WEBHOOK_URL not configured');
   const headers = { 'Content-Type': 'application/json' };
   if (bearer) headers['Authorization'] = `Bearer ${bearer}`;
