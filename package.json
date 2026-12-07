@@ -5,8 +5,6 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "predev": "node scripts/snapshot-repo.mjs",
-    "prebuild": "node scripts/snapshot-repo.mjs",
     "build": "vite build",
     "lint": "eslint . --quiet",
     "lint:fix": "eslint . --fix",
@@ -14,8 +12,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@base44/sdk": "^0.8.64",
-    "@base44/vite-plugin": "^1.0.56",
+    "@base44/sdk": "^0.8.63",
+    "@base44/vite-plugin": "^1.0.53",
     "@hello-pangea/dnd": "^17.0.0",
     "@hookform/resolvers": "^4.1.2",
     "@radix-ui/react-accordion": "^1.2.3",
