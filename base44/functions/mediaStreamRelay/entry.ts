@@ -34,26 +34,24 @@ import { resolvePipeline } from '../../shared/aiAgentPipeline.ts';
 import { renderLeadTemplate } from '../../shared/leadTemplate.ts';
 import { enforceOutboundHandoff, OUTBOUND_QUEUE_NOTICE } from '../../shared/aiOutboundHandoff.ts';
 import { nextSavedAlexOpening } from '../../shared/aiOutboundOpening.ts';
-import { isRosieFounderReferral, hasRecentFounderTransferContext } from '../../shared/rosieFounderOverride.js';
+import { recentRosieDirectReferral, resolveRosieDirectReferral } from '../../shared/rosieFounderOverride.js';
 
 // Dedicated corporate profile; never read or mutate debt-campaign leads for this line.
 const ROSIE_PROFILE = 'rosie_corporate';
-const ROSIE_FOUNDER_NUMBER = '+12162586934';
-const ROSIE_FOUNDER_ANNOUNCEMENT = 'Ah, Tier 1 relationship or Client, I will transfer you immediately, sorry for any delay. Have a wonderful day.';
-// Exact founder override phrase + passcode; old phrase alone no longer transfers.
+// Exact referral phrase + passcode; a name or role alone never transfers.
 // Allow transcription punctuation, and the four digits as one token or separated.
 // The corporate receptionist does not use campaign leads, qualifications, or the sales queue.
-async function transferRosieFounderCall(body: any): Promise<Response> {
+async function transferRosieDirectCall(body: any, referral: { number: string; announcement: string }): Promise<Response> {
   const callSid = String(body.callSid || '');
   if (!/^CA[a-f0-9]{32}$/i.test(callSid)) {
     return Response.json({ok:false,error:'invalid_corporate_call_sid'}, {status:400});
   }
-  // Synthesize only the Tier 1 announcement in the dedicated Cartesia voice.
+  // Synthesize only the referral announcement in the dedicated Cartesia voice.
   // The bridge plays it on the existing caller stream before we move the call
   // to the phone transfer. Retain the previous Twilio voice if playback fails.
   const playback = await playToBridge(String(body.streamSid || ''), {
     clear: true,
-    text: ROSIE_FOUNDER_ANNOUNCEMENT,
+    text: referral.announcement,
     ttsOverride: { engine: 'cartesia', voiceId: '7c6219d2-e8d2-462c-89d8-7ecba7c75d65' },
   });
   const cartesiaPlayed = !!playback?.ok && Number(playback.durationMs) > 0;
@@ -61,18 +59,18 @@ async function transferRosieFounderCall(body: any): Promise<Response> {
     const audioMs = Math.min(20000, Math.max(1000, Number(playback.durationMs)));
     await new Promise(resolve => setTimeout(resolve, audioMs + 500));
   }
-  const preface = cartesiaPlayed ? '' : '<Say voice="alice">' + ROSIE_FOUNDER_ANNOUNCEMENT + '</Say>';
-  const twiml = '<Response>' + preface + '<Dial callerId="+18662908994" answerOnBridge="true" timeout="25"><Number>' + ROSIE_FOUNDER_NUMBER + '</Number></Dial></Response>';
+  const preface = cartesiaPlayed ? '' : '<Say voice="alice">' + referral.announcement + '</Say>';
+  const twiml = '<Response>' + preface + '<Dial callerId="+18662908994" answerOnBridge="true" timeout="25"><Number>' + referral.number + '</Number></Dial></Response>';
   try {
     await twilioFetch('/Calls/' + encodeURIComponent(callSid) + '.json', {
       method: 'POST',
       body: new URLSearchParams({ Twiml: twiml }),
     });
-    console.log('[Rosie corporate] Founder referral direct transfer accepted by Twilio');
-    return Response.json({ok:true,transferNumber:ROSIE_FOUNDER_NUMBER});
+    console.log('[Rosie corporate] Direct referral transfer accepted by Twilio');
+    return Response.json({ok:true,transferNumber:referral.number});
   } catch (e:any) {
-    console.error('[Rosie corporate] Founder referral transfer failed:', e?.message);
-    return Response.json({ok:false,error:'corporate_founder_transfer_failed'}, {status:502});
+    console.error('[Rosie corporate] Direct referral transfer failed:', e?.message);
+    return Response.json({ok:false,error:'corporate_referral_transfer_failed'}, {status:502});
   }
 }
 const ROSIE_PROMPT = `INTRODUCTION: You are Rosie, the official AI receptionist for Rosie AI at rosieai.tech. Never claim to be human.
@@ -90,9 +88,10 @@ async function corporateTurn(base44:any, body:any): Promise<Response> {
   const turns = Array.isArray(body.conversation) ? body.conversation : [];
   const history = turns.slice(-18).map((m:any) => (m.role === 'user' ? 'Caller' : 'Rosie') + ': ' + String(m.content||'').slice(0,500)).join('\n');
   const caller = String(body.transcript || '').slice(0,700);
-  // Deterministic founder bypass: do not ask the LLM whether it can transfer.
-  if (isRosieFounderReferral(caller)) {
-    return Response.json({action:'transfer',text:ROSIE_FOUNDER_ANNOUNCEMENT,disposition:'transferred'});
+  // Deterministic direct-transfer bypass: never ask the LLM whether it may transfer.
+  const referral = resolveRosieDirectReferral(caller);
+  if (referral) {
+    return Response.json({action:'transfer',text:referral.announcement,disposition:'transferred'});
   }
   const hour = Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date()));
   const timeGreeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
@@ -246,10 +245,11 @@ export default async function(req: Request): Promise<Response> {
       const hour=Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date())); const salutation=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'; console.log('[Rosie media] Corporate bridge initialized with greeting',body.streamSid); return Response.json({greeting:salutation+"! It's a beautiful day here at Rosie AI headquarters. I'm Rosie, the AI receptionist. May I ask whom I'm speaking with?",llmModel:ROSIE_MODEL_ID,llmRequestModel:ROSIE_MODEL_ID,sttEngine:'deepgram-nova-3',sttModel:'nova-3',ttsEngine:'cartesia',ttsVoiceModel:ROSIE_VOICE_ID,cartesiaVoiceId:ROSIE_VOICE_ID,ttsSynthesisModel:'sonic-3.6',pipeline:resolvePipeline({llmModel:ROSIE_MODEL_ID,sttEngine:'deepgram-nova-3',ttsEngine:'cartesia',ttsVoiceModel:ROSIE_VOICE_ID,cartesiaVoiceId:ROSIE_VOICE_ID}),leadId:ROSIE_PROFILE,inboundMode:true}); }
     if (body.leadId === ROSIE_PROFILE && event === 'turn') return await corporateTurn(base44,body);
     if (body.leadId === ROSIE_PROFILE && event === 'transfer') {
-      if (!hasRecentFounderTransferContext(body.conversation)) {
+      const referral = recentRosieDirectReferral(body.conversation);
+      if (!referral) {
         return Response.json({ok:false,error:'founder_override_context_required'}, {status:403});
       }
-      return await transferRosieFounderCall(body);
+      return await transferRosieDirectCall(body, referral);
     }
     if (body.leadId === ROSIE_PROFILE && event === 'end_call') return Response.json({ok:true});
     if (body.leadId === ROSIE_PROFILE && event === 'stop') return Response.json({ok:true});
