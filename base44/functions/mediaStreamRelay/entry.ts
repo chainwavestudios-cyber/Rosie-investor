@@ -34,7 +34,7 @@ import { resolvePipeline } from '../../shared/aiAgentPipeline.ts';
 import { renderLeadTemplate } from '../../shared/leadTemplate.ts';
 import { enforceOutboundHandoff, OUTBOUND_QUEUE_NOTICE } from '../../shared/aiOutboundHandoff.ts';
 import { nextSavedAlexOpening } from '../../shared/aiOutboundOpening.ts';
-import { hasRecentFounderTransferContext, recentRosieDirectReferral, resolveRosieDirectReferral, ROSIE_FOUNDER_TRANSFER } from '../../shared/rosieFounderOverride.js';
+import { recentRosieDirectReferral, resolveRosieDirectReferral } from '../../shared/rosieFounderOverride.js';
 
 // Dedicated corporate profile; never read or mutate debt-campaign leads for this line.
 const ROSIE_PROFILE = 'rosie_corporate';
@@ -66,7 +66,7 @@ async function transferRosieDirectCall(body: any, referral: { number: string; an
       method: 'POST',
       body: new URLSearchParams({ Twiml: twiml }),
     });
-    console.log('[Rosie corporate] Direct referral transfer accepted by Twilio', referral.number);
+    console.log('[Rosie corporate] Direct referral transfer accepted by Twilio');
     return Response.json({ok:true,transferNumber:referral.number});
   } catch (e:any) {
     console.error('[Rosie corporate] Direct referral transfer failed:', e?.message);
@@ -245,10 +245,10 @@ export default async function(req: Request): Promise<Response> {
       const hour=Number(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hourCycle:'h23'}).format(new Date())); const salutation=hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'; console.log('[Rosie media] Corporate bridge initialized with greeting',body.streamSid); return Response.json({greeting:salutation+"! It's a beautiful day here at Rosie AI headquarters. I'm Rosie, the AI receptionist. May I ask whom I'm speaking with?",llmModel:ROSIE_MODEL_ID,llmRequestModel:ROSIE_MODEL_ID,sttEngine:'deepgram-nova-3',sttModel:'nova-3',ttsEngine:'cartesia',ttsVoiceModel:ROSIE_VOICE_ID,cartesiaVoiceId:ROSIE_VOICE_ID,ttsSynthesisModel:'sonic-3.6',pipeline:resolvePipeline({llmModel:ROSIE_MODEL_ID,sttEngine:'deepgram-nova-3',ttsEngine:'cartesia',ttsVoiceModel:ROSIE_VOICE_ID,cartesiaVoiceId:ROSIE_VOICE_ID}),leadId:ROSIE_PROFILE,inboundMode:true}); }
     if (body.leadId === ROSIE_PROFILE && event === 'turn') return await corporateTurn(base44,body);
     if (body.leadId === ROSIE_PROFILE && event === 'transfer') {
-      if (!hasRecentFounderTransferContext(body.conversation)) {
+      const referral = recentRosieDirectReferral(body.conversation);
+      if (!referral) {
         return Response.json({ok:false,error:'founder_override_context_required'}, {status:403});
       }
-      const referral = recentRosieDirectReferral(body.conversation) || ROSIE_FOUNDER_TRANSFER;
       return await transferRosieDirectCall(body, referral);
     }
     if (body.leadId === ROSIE_PROFILE && event === 'end_call') return Response.json({ok:true});

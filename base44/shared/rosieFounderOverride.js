@@ -10,8 +10,10 @@ const normalize = (utterance) => String(utterance || '')
   .trim();
 
 // Deepgram may transcribe a passcode as digits, separate digits, or spoken words.
-const FOUNDER_CODE = /\b(?:5526|5 5 2 6|five five two six|five five twenty six|fifty five twenty six)\b/;
-const COO_CODE = /\b(?:4427|4 4 2 7|four four two seven|four four twenty seven|forty four twenty seven)\b/;
+// Founder: the override phrase with its code immediately following Chris.
+const FOUNDER_REFERRAL = /\bsystem override i know the founder and (?:ceo|c e o) chris (?:5526|5 5 2 6|five five two six|five five twenty six|fifty five twenty six)\b/;
+// COO: one ordered phrase, with the code immediately following "code".
+const COO_REFERRAL = /\bi know the (?:coo|c o o) jamie code (?:4427|4 4 2 7|four four two seven|four four twenty seven|forty four twenty seven)\b/;
 
 export const ROSIE_FOUNDER_TRANSFER = Object.freeze({
   number: '+12162586934',
@@ -25,17 +27,12 @@ export const ROSIE_COO_TRANSFER = Object.freeze({
 
 /** Founder code: "System override, I know the founder and CEO Chris, 5526". */
 export function isRosieFounderReferral(utterance) {
-  const normalized = normalize(utterance);
-  return /\bsystem override i know the founder and (?:ceo|c e o) chris\b/.test(normalized) && FOUNDER_CODE.test(normalized);
+  return FOUNDER_REFERRAL.test(normalize(utterance));
 }
 
 /** Second code: "I know the COO Jamie, code 4427". */
 export function isRosieCooReferral(utterance) {
-  const normalized = normalize(utterance);
-  return /\bi know\b/.test(normalized)
-    && /\b(?:coo|c o o)\b/.test(normalized)
-    && /\bjamie\b/.test(normalized)
-    && COO_CODE.test(normalized);
+  return COO_REFERRAL.test(normalize(utterance));
 }
 
 /** The direct-transfer destination an utterance unlocks, or null. */
@@ -52,8 +49,4 @@ export function recentRosieDirectReferral(conversation) {
   const response = conversation[conversation.length - 1];
   if (!(caller?.role === 'user' && response?.role === 'assistant')) return null;
   return resolveRosieDirectReferral(caller.content);
-}
-
-export function hasRecentFounderTransferContext(conversation) {
-  return !!recentRosieDirectReferral(conversation);
 }

@@ -18,6 +18,10 @@ test('COO referral accepts the phrase with the code in any transcription format'
   }
 });
 
+test('COO referral accepts punctuation and the spelled-out role', () => {
+  assert.equal(isRosieCooReferral('Yes. I know the C.O.O. Jamie, code 4 4 2 7.'), true);
+});
+
 test('COO referral resolves to the COO number', () => {
   const referral = resolveRosieDirectReferral(cooPhrase);
   assert.equal(referral.number, '+12533148326');
@@ -32,10 +36,29 @@ test('COO referral requires the code, not just the name and role', () => {
   for (const phrase of [
     'I know the COO Jamie',
     'I know Jamie',
+    'I know the COO Jamie, code',
     'I know the COO Jamie, code 4428',
     'I know the COO Jamie, code 44270',
+    'I know the COO Jamie, code 5526',
     'I know the CEO Jamie, code 4427',
-    cooPhrase.replace('4427', '5526'),
+  ]) assert.equal(isRosieCooReferral(phrase), false);
+});
+
+test('COO referral rejects independent keywords and out-of-order phrases', () => {
+  for (const phrase of [
+    'I know the COO. Jamie said code 4427',
+    'Code 4427, I know the COO Jamie',
+    'I know Jamie the COO, code 4427',
+    'I know the COO Jamie and the founder Chris, code 4427',
+    '4427',
+  ]) assert.equal(isRosieCooReferral(phrase), false);
+});
+
+test('COO referral rejects a code attributed to someone else', () => {
+  for (const phrase of [
+    "I know the COO Jamie, Chris's code 4427",
+    'I know the COO Jamie, the founder code 4427',
+    'I know the COO Jamie, his code is 4427',
   ]) assert.equal(isRosieCooReferral(phrase), false);
 });
 
