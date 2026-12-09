@@ -60,10 +60,21 @@ export async function acceptSignedEvidence(envelope, config) {
   });
   if (!config?.adapter || typeof config.adapter.commitUnique !== 'function') deny('durable_adapter_required');
   const replayKey = source + ':' + nonce;
-  const outcome = await config.adapter.commitUnique({
-    replayKey, dedupeKey: admission.dedupeKey, envelopeDigest: digest,
-    record: { event: admission.event, source, proboOrgId: admission.approvedProboOrg, receivedAt: new Date(now).toISOString() }
-  });
+  let outcome;
+  try {
+    outcome = await config.adapter.commitUnique({
+      replayKey, dedupeKey: admission.dedupeKey, envelopeDigest: digest,
+      record: { event: admission.event, source, proboOrgId: admission.approvedProboOrg, receivedAt: new Date(now).toISOString() }
+    });
+  } catch (error) {
+    // Only explicit durable-store conflict outcomes are client conflicts.
+    // SQLSTATE, network errors and arbitrary adapter exceptions must never
+    // become authentication failures or expose underlying storage details.
+    if (error?.message === 'replay_detected' || error?.message === 'conflicting_duplicate') {
+      deny(error.message);
+    }
+    deny('storage_unavailable');
+  }
   if (!outcome || !['accepted', 'duplicate'].includes(outcome.status) || !ID.test(outcome.receiptId)) deny('invalid_storage_receipt');
   // Signed ACK should be issued by deployment-layer receiver using a separate scoped key;
   // this response alone is NOT a cryptographically signed Core acknowledgement.
