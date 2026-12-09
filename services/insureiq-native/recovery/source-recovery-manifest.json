@@ -1,0 +1,2180 @@
+{
+  "sourceAppId": "6ae799f05cb5944c6a12fce7",
+  "sourceCommit": "a770a49f23c78a3105f6a779a68809f7fdd20ceb",
+  "files": [
+    {
+      "path": ".gitignore",
+      "bytes": 517,
+      "sha256": "72e9b368c320540946ca8efe513990257b39e07afe5255ee3314213d36b355c1"
+    },
+    {
+      "path": "AGENTS.md",
+      "bytes": 1592,
+      "sha256": "e2c30f526e2bf4cc7bf0e53d396ca8306269a19040a5b5b90a2e5c6ceb9b93be"
+    },
+    {
+      "path": "CLAUDE.md",
+      "bytes": 57,
+      "sha256": "4c9691fea1d31f325645a9d86163cb92ff0097d7cd04cae4ab7d7aff05fa97cd"
+    },
+    {
+      "path": "INSUREIQ_BOB_SHARED_RENDER_HANDOFF.md",
+      "bytes": 5259,
+      "sha256": "52204e07269b2c3674fdb729f20372801d9435992269cc0a2552e60aaa393289"
+    },
+    {
+      "path": "README.md",
+      "bytes": 3238,
+      "sha256": "5c6fe0381c205771a272950c6c2b1742affb307d6d634160e7677448b23ae60d"
+    },
+    {
+      "path": "ROSIE_CORE_SHADOW_BRIDGE_HANDOFF.md",
+      "bytes": 2716,
+      "sha256": "5f161c8fbd4c140abc6474eab878b03a0d66b3279833b35d7bdc1d96b5db0558"
+    },
+    {
+      "path": "SECURITY_PER_SEAT_AGENT_OWNERSHIP_ABRACADABRA_VAULT_DESIGN_v1.md",
+      "bytes": 12487,
+      "sha256": "2eb0f58da73d3c476e9da0016ad4f8c49dcaf8f8e812a110c5ed35474709f829"
+    },
+    {
+      "path": "UNDERWRITERIQ_20_STAGE_RELEASE_REGISTER.md",
+      "bytes": 5906,
+      "sha256": "8f26578953b8849a851fb20a9aeda64d0a05e0c2d54d5015b28b19228735fc58"
+    },
+    {
+      "path": "base44/entities/Agency.jsonc",
+      "bytes": 4966,
+      "sha256": "53b5a02582e1cda54b5fb7605dad723738b534b929a000c21dde3b179480a785"
+    },
+    {
+      "path": "base44/entities/AgencyInvitation.jsonc",
+      "bytes": 563,
+      "sha256": "7e809d06fe0660796886a0c701eace659aa698eebb065bd2680affcb2f05de7b"
+    },
+    {
+      "path": "base44/entities/AiCreditPolicy.jsonc",
+      "bytes": 1482,
+      "sha256": "e06aed51d00f09e10aceed9b4494e6b493445be6603f109490e75aaa7b534cde"
+    },
+    {
+      "path": "base44/entities/AiDevAllowance.jsonc",
+      "bytes": 1200,
+      "sha256": "d37b693552890b2820d661435d23b224b6e0f63fb04afb54c57bccf16234216a"
+    },
+    {
+      "path": "base44/entities/AiKey.jsonc",
+      "bytes": 1403,
+      "sha256": "f71a46120d7ab559ec54a51db7bd5b89096e75e12edb22b4ffc6b86aae5b761d"
+    },
+    {
+      "path": "base44/entities/AiProviderSetting.jsonc",
+      "bytes": 1549,
+      "sha256": "266bc04af387db148eb21f0b8f63d133320046f0570e96fdf8ea84e0670a88ba"
+    },
+    {
+      "path": "base44/entities/AiServiceIdentity.jsonc",
+      "bytes": 1715,
+      "sha256": "d31d503dd47880c2a7e8a6799d1ed2e2cc329c0dfcb2a41169028054f00eb724"
+    },
+    {
+      "path": "base44/entities/AiUsage.jsonc",
+      "bytes": 1194,
+      "sha256": "f27303437436c1a6c9bf615a28f8b7d21d301d081dfcc104a9db5af8981195a2"
+    },
+    {
+      "path": "base44/entities/AiUsageLedger.jsonc",
+      "bytes": 2516,
+      "sha256": "848790b239ee706122bd502b1e0e3592334365e18a5cab9464fe0d57aece6323"
+    },
+    {
+      "path": "base44/entities/AuditEvent.jsonc",
+      "bytes": 1765,
+      "sha256": "c271d1b650c72b2001c6de4e8264ca88ca2966d58a062ed3c33ed4231891896b"
+    },
+    {
+      "path": "base44/entities/BackupRun.jsonc",
+      "bytes": 1105,
+      "sha256": "5f9e0f8c2907b92f214f87de0fa6fba777ae13a345e4c15a430c826c9d45421c"
+    },
+    {
+      "path": "base44/entities/BillingAccount.jsonc",
+      "bytes": 1281,
+      "sha256": "e135ca005c2a198af160ca063b75e3010176d937e91ac38f087d20200f3097ad"
+    },
+    {
+      "path": "base44/entities/CalendarEventMirror.jsonc",
+      "bytes": 1161,
+      "sha256": "7e2669cdb57ef28f817630de75652660f540a078cced843413d744f56c1a9d5c"
+    },
+    {
+      "path": "base44/entities/CallRecord.jsonc",
+      "bytes": 2748,
+      "sha256": "fb911d8e3f8b49c5585e887ced8e3961e14de231e307ba2539e2c228cdcd6eb5"
+    },
+    {
+      "path": "base44/entities/Client.jsonc",
+      "bytes": 4139,
+      "sha256": "9f4a9c506998499d1eb682ec5ce210178e41be1c254522f3bc55d3cb19613bcd"
+    },
+    {
+      "path": "base44/entities/CoreShadowOutbox.jsonc",
+      "bytes": 1430,
+      "sha256": "0a699c4a8b0b85dd5f0a5e3cff3bb5a4a4532e48c737b2a060830d1a726584f6"
+    },
+    {
+      "path": "base44/entities/CrmTask.jsonc",
+      "bytes": 1915,
+      "sha256": "f523b49e3bfdba60f33f4d4dd9652d5665642dfce74d4b8f229213bdc35f10c4"
+    },
+    {
+      "path": "base44/entities/EvacuationRun.jsonc",
+      "bytes": 1969,
+      "sha256": "0d700e7cb85b34c121c912ee2e7a34dfc220907616691ba14cb2f39036e1c7db"
+    },
+    {
+      "path": "base44/entities/ExternalRecordLink.jsonc",
+      "bytes": 1039,
+      "sha256": "a6baca794fa898063c0afbd5e9e41b6ca3fab080e54f905578ed29dfaa8d1444"
+    },
+    {
+      "path": "base44/entities/FactRecord.jsonc",
+      "bytes": 1258,
+      "sha256": "b3246abfde3fc63b3539cd44bd413665bf5eb249bfd20fde7e1b1055f84e4067"
+    },
+    {
+      "path": "base44/entities/InsuranceEmailCampaign.jsonc",
+      "bytes": 2411,
+      "sha256": "b07efa1c401a9837f6188fa78b170e03c61c9bc1e6bdb8af959a5b4acda06540"
+    },
+    {
+      "path": "base44/entities/InsuranceEmailDelivery.jsonc",
+      "bytes": 2163,
+      "sha256": "30e27902920081cd8a7b12542b503b0cfdd823e0d04da182641aa348ffb2f5f5"
+    },
+    {
+      "path": "base44/entities/InsuranceEmailEvent.jsonc",
+      "bytes": 1520,
+      "sha256": "2400b33ea77b9f348098dee022a2440931ab71ce34191209c05a481668420fdf"
+    },
+    {
+      "path": "base44/entities/InsuranceEmailStudioSession.jsonc",
+      "bytes": 1658,
+      "sha256": "3d351f6e611f2d7a78f2b14fd3e8a9ec73369532bb172dbb6b3116c5cb8aaeec"
+    },
+    {
+      "path": "base44/entities/InsuranceEmailSuppression.jsonc",
+      "bytes": 955,
+      "sha256": "98a4f1b18d2c9c01e045f51a8b919305b05e889e845e5af87fc39efd7629afc7"
+    },
+    {
+      "path": "base44/entities/InsuranceEmailTemplate.jsonc",
+      "bytes": 1957,
+      "sha256": "52c22438e80ef87d4e0683e4d5fb228a6c516feaa2c35005b5e5193f37a6ca52"
+    },
+    {
+      "path": "base44/entities/InsuranceScript.jsonc",
+      "bytes": 1591,
+      "sha256": "0e6f9c7539539fd60b8ecfd298c2ed2ddd1cd6c1ae4ff404ca3bfc0995b8747f"
+    },
+    {
+      "path": "base44/entities/InsureAdminImportBatch.jsonc",
+      "bytes": 1330,
+      "sha256": "9542d73730a6d66e0916268efd83a27df68a30fbea414074f7bab2c70a5ecd6d"
+    },
+    {
+      "path": "base44/entities/InsureBobScenario.jsonc",
+      "bytes": 1476,
+      "sha256": "88b2d5264203c95ba834f6c020aea2dfb9d42fb67f9b8e20accf1ce614881b31"
+    },
+    {
+      "path": "base44/entities/InsureBobScenarioVersion.jsonc",
+      "bytes": 1098,
+      "sha256": "389f67cac0766a5a0c474511ea997e7056cabc1b87980de5a85d5dab833d3538"
+    },
+    {
+      "path": "base44/entities/InsureBobTrainingAssignment.jsonc",
+      "bytes": 1545,
+      "sha256": "d0dff166f0b03094a2c030446432fd3696edd04d819ba7841417966472cdf27f"
+    },
+    {
+      "path": "base44/entities/InsureBobTrainingInsight.jsonc",
+      "bytes": 1235,
+      "sha256": "90d9e89bd202ceab04aaac09814f89cfb4520e436726cfffb43b0cd01e3fd8eb"
+    },
+    {
+      "path": "base44/entities/InsureBobTrainingScript.jsonc",
+      "bytes": 1155,
+      "sha256": "314e1d9b0ac01a305794289d4b3d8a2cd723414653acb480c319f76f5eacf505"
+    },
+    {
+      "path": "base44/entities/InsureBobVoiceGrant.jsonc",
+      "bytes": 1632,
+      "sha256": "df40802d960f34675de616c62262629d9894e0e56f4f98d912d855b96af11961"
+    },
+    {
+      "path": "base44/entities/InsureBobWorkspaceLayout.jsonc",
+      "bytes": 1021,
+      "sha256": "9c37d0f9e86519762040955195278c6a6b03f995ae853e5138f69a3b68d12ae9"
+    },
+    {
+      "path": "base44/entities/InsureDemoKnowledge.jsonc",
+      "bytes": 1859,
+      "sha256": "c0b81ee60bc31053477e0ee48b9b45800086ec5bcc3cf4a94d4e114b2c6f1904"
+    },
+    {
+      "path": "base44/entities/InsureDialCall.jsonc",
+      "bytes": 2064,
+      "sha256": "9427ce30ba4aaba285dec0d5530f303f97d23136317c8d8d8b95d6550665ef9a"
+    },
+    {
+      "path": "base44/entities/InsureLiveSession.jsonc",
+      "bytes": 2998,
+      "sha256": "8454de2c42995d8474924ca2d67e0e93239676b8067ad1b0588918324bb402e3"
+    },
+    {
+      "path": "base44/entities/InsureLiveSignal.jsonc",
+      "bytes": 1737,
+      "sha256": "8c2fe148d27095fea1ec67fec01e75bb2b2eed1ce50ccb0f9702022f4b0aa875"
+    },
+    {
+      "path": "base44/entities/InsureSmartSuggestion.jsonc",
+      "bytes": 1978,
+      "sha256": "8d735535b05b2f658236b5831084240d4c19f76d9378c6e9fc499c62c0614509"
+    },
+    {
+      "path": "base44/entities/InsureTrainingSession.jsonc",
+      "bytes": 1670,
+      "sha256": "b7ecb7b765b4738e3a69863d73d7f2e189675a531fd65e9c72b10bdd35871314"
+    },
+    {
+      "path": "base44/entities/InsureTranscriptSegment.jsonc",
+      "bytes": 1592,
+      "sha256": "0d8647a3c4f6877a1dd06e57d4003f0e7f8bf0b153bd4afb0dadea9a657b0fcb"
+    },
+    {
+      "path": "base44/entities/IntegrationConnection.jsonc",
+      "bytes": 1128,
+      "sha256": "6e91c8f22fec31a2edcb3870482910f9fb522f0d54e98b5fe8b970d948fc496e"
+    },
+    {
+      "path": "base44/entities/IntegrationCredential.jsonc",
+      "bytes": 609,
+      "sha256": "5deb925da0d6f60e6c03a7e70a4f0780d7a1ccdfee7b8d0a0aabfe14df4ec7e8"
+    },
+    {
+      "path": "base44/entities/IntegrationOAuthAttempt.jsonc",
+      "bytes": 719,
+      "sha256": "5cef2b3e1bd16112e0f005863850b74591c50bf7d45279584644b41b67bc891f"
+    },
+    {
+      "path": "base44/entities/KnowledgeSource.jsonc",
+      "bytes": 3284,
+      "sha256": "d526a25acf7437c33f4cdd7571ee4dc3b46ba8cb0017a87a02691a0f8c4b64af"
+    },
+    {
+      "path": "base44/entities/Lead.jsonc",
+      "bytes": 3091,
+      "sha256": "c3483753644504b19f98d46a55c9ad4f63c4d21a08a3cdad690a3e4597172aec"
+    },
+    {
+      "path": "base44/entities/LineageEdge.jsonc",
+      "bytes": 976,
+      "sha256": "8c8a37f51b14329347f7cecc54202ecddb9cc29e782c227bcdd278f53ebc63b6"
+    },
+    {
+      "path": "base44/entities/PhoneNumber.jsonc",
+      "bytes": 2271,
+      "sha256": "562f79ac47e12e3a2dcddc699b18786c267e11a78cf0547e54321ba22cc53aec"
+    },
+    {
+      "path": "base44/entities/Product.jsonc",
+      "bytes": 2843,
+      "sha256": "69b40f8b37693c33f98eced64d2206e70ede737ce1c9c0eaec353968999b7346"
+    },
+    {
+      "path": "base44/entities/ProductCategory.jsonc",
+      "bytes": 885,
+      "sha256": "0398d7a881c936c3e2a245bb592f52d428cab01a3dede363af28463a5ab4130c"
+    },
+    {
+      "path": "base44/entities/ProductFact.jsonc",
+      "bytes": 1609,
+      "sha256": "1f664538fadfb13ed7369cba211a1ccf7f1e681f502f5ccfcfe8e26760645f90"
+    },
+    {
+      "path": "base44/entities/Prospect.jsonc",
+      "bytes": 4837,
+      "sha256": "03ac7c335dbe301722461210826d37a9621266d6d04470d082c4cd1c4ed15fb3"
+    },
+    {
+      "path": "base44/entities/ProviderTestReceipt.jsonc",
+      "bytes": 980,
+      "sha256": "e1c91fd98db77c48dbad5386a3e727f0ee3a2b6f9893ebe2e8c112f4697c4815"
+    },
+    {
+      "path": "base44/entities/Seat.jsonc",
+      "bytes": 1736,
+      "sha256": "f84b095dddbc218b29b7ee0b3d0af1d2d5fa203084f92fbf1f514d72bd1f9b3c"
+    },
+    {
+      "path": "base44/entities/SecureRecord.jsonc",
+      "bytes": 1867,
+      "sha256": "3133cdccdca536b7b9eb1f7f02a162a211f9f8c788f8e427daf90abce6f3bf87"
+    },
+    {
+      "path": "base44/entities/ServiceCreditTransaction.jsonc",
+      "bytes": 1306,
+      "sha256": "ea48742cd309ff16ca996df74aa647d7aa5e99b3b8484def7c111667a60b00a5"
+    },
+    {
+      "path": "base44/entities/ServiceCreditWallet.jsonc",
+      "bytes": 1041,
+      "sha256": "49ec316a888b53d5a9ea837484b5941e5611e213da0bb2bc4f8545d8d3c4235e"
+    },
+    {
+      "path": "base44/entities/ServicePricing.jsonc",
+      "bytes": 1260,
+      "sha256": "cbb650a6312b01c1cd1b43918740e2e19177c361baeb2a3ca60067cd63bda9f2"
+    },
+    {
+      "path": "base44/entities/SourceRegistry.jsonc",
+      "bytes": 1156,
+      "sha256": "22055dd18b383766768cc9bdb20417346806d6a99f237a0505fefd149078b988"
+    },
+    {
+      "path": "base44/entities/StripeEventInbox.jsonc",
+      "bytes": 1065,
+      "sha256": "ac15ea42189239d7e958c7ea10fda69145ea07b16d31d6f16acc59042d2401fa"
+    },
+    {
+      "path": "base44/entities/StripePaymentRecord.jsonc",
+      "bytes": 1196,
+      "sha256": "21bc6e3255e43aa4fc477f3e3786c32062327708d4d8a9b6ee86446f4212cb1a"
+    },
+    {
+      "path": "base44/entities/UnderwriteriqBackupPackage.jsonc",
+      "bytes": 1267,
+      "sha256": "116f2be1b081f33ff8b2272dd9a7960951241187d21b79c2fc09706c1d99eac1"
+    },
+    {
+      "path": "base44/entities/User.jsonc",
+      "bytes": 2135,
+      "sha256": "4d65ec6f438a84f3b7d2d13e4f76953f4ebb8c498b0974b1de27173bcfa16c04"
+    },
+    {
+      "path": "base44/entities/VaultScreeningEvent.jsonc",
+      "bytes": 2044,
+      "sha256": "eb56409a8a2632aca31e73e801986fd0394c083237a7db2aee85fbdb61473a6e"
+    },
+    {
+      "path": "base44/entities/VaultServiceAccess.jsonc",
+      "bytes": 2047,
+      "sha256": "af454e51637956d384d936142e949836ab78d0be5b5ce3102c2d3fc41703f461"
+    },
+    {
+      "path": "base44/functions/adminSubscriptions/entry.ts",
+      "bytes": 5605,
+      "sha256": "3b66daacd31607ca8b71a5266c35f79d4f4e4ae65c74bd17bcf54f753ab9993f"
+    },
+    {
+      "path": "base44/functions/agencyInvitations/entry.ts",
+      "bytes": 1564,
+      "sha256": "5333e2543c5aa768e66dc12f0cc633621c3ba4413fcfc37d838c90532a88036b"
+    },
+    {
+      "path": "base44/functions/aiControl/entry.ts",
+      "bytes": 6533,
+      "sha256": "1b89c8812090d7d9cebb2459fdd92a7808c8744926eb5fad2be4dae413f2cf87"
+    },
+    {
+      "path": "base44/functions/aiExternal/entry.ts",
+      "bytes": 2100,
+      "sha256": "1e4719d4c62a709d26f28044e2a4ccb8073fd75ee3f3243436c9af6dc4255f5b"
+    },
+    {
+      "path": "base44/functions/aiGateway/entry.ts",
+      "bytes": 1204,
+      "sha256": "4aeade83a336f617adf7c0fe6267153bc45543228fffffe9673a7fc52d390fae"
+    },
+    {
+      "path": "base44/functions/aiKeysIssue/entry.ts",
+      "bytes": 672,
+      "sha256": "dbcb00f9c462216a691f5527d6bf5fe68cb3db452f1a17e05162f95f352f61cb"
+    },
+    {
+      "path": "base44/functions/assignLead/entry.ts",
+      "bytes": 5438,
+      "sha256": "2d771d26268e529f377307a9215f8d8ee30ca460bc2c999fb24cbb4664963840"
+    },
+    {
+      "path": "base44/functions/billingReadiness/entry.ts",
+      "bytes": 1693,
+      "sha256": "decdce2611f62d06115e3dbe70b534518b1d21b0c58d4897988b1e6014f1834a"
+    },
+    {
+      "path": "base44/functions/bobAsk/entry.ts",
+      "bytes": 3916,
+      "sha256": "f86e9827d51b36cadfa9f3abef44a5b777d241898ed6a809cb7f3865f7846bf0"
+    },
+    {
+      "path": "base44/functions/bobCoach/entry.ts",
+      "bytes": 9611,
+      "sha256": "3133a206abeb7f79b8bcd18421602a499ebc3ce297e5f644ffc88a65453bfea1"
+    },
+    {
+      "path": "base44/functions/calendarSnapshot/entry.ts",
+      "bytes": 5375,
+      "sha256": "4f1dfcc8843b47c77a818f4f75f875f93a86303179ed9b50e968ac1354b665bb"
+    },
+    {
+      "path": "base44/functions/convertProspect/entry.ts",
+      "bytes": 2487,
+      "sha256": "c7cf5c70d1adb6d41c14e136f5da8678cb28257056687c3c464577a0fea6b359"
+    },
+    {
+      "path": "base44/functions/coreConnectionChallenge/entry.ts",
+      "bytes": 2951,
+      "sha256": "0a000c7077302865854ed51c2e72b91fe1302dba960240eb14ca74b77e31ff90"
+    },
+    {
+      "path": "base44/functions/coreInsureConnector/entry.ts",
+      "bytes": 899,
+      "sha256": "7931c421dc67d3ff92f29b734950970ef438ed3f3db1898296642917b8954e96"
+    },
+    {
+      "path": "base44/functions/corePlatformHealthEmit/entry.ts",
+      "bytes": 3633,
+      "sha256": "76a091ebf76d2a912280d73260249becae7c7618ff882c969c7d744e38171800"
+    },
+    {
+      "path": "base44/functions/coreShadowBridge/entry.ts",
+      "bytes": 8888,
+      "sha256": "5e29c412135cf591b0c95475412649c9579af3b7d8aab1754aba1d4c991b975b"
+    },
+    {
+      "path": "base44/functions/coreSsoMembershipProof/entry.ts",
+      "bytes": 3106,
+      "sha256": "d9370a29d56d217cfe00bc90f87e8b2ea4447598e64d11214e5348c1a4c715f1"
+    },
+    {
+      "path": "base44/functions/distributeInsuranceLeads/entry.ts",
+      "bytes": 6991,
+      "sha256": "45a476408367a72b65eb3c97c8b56ed461c5fec712af5179045007f8108d5ef6"
+    },
+    {
+      "path": "base44/functions/existingTwilio/entry.ts",
+      "bytes": 13443,
+      "sha256": "a2fd1e0fcbca5c3d62e9296a07387f49fcf8308785f343cb816729fd8ca4ff64"
+    },
+    {
+      "path": "base44/functions/googleIntegration/entry.ts",
+      "bytes": 1603,
+      "sha256": "f332cd15b80ae2a472f88861f7a4068e9283392796cbcc0ee4c107a865b6fc6b"
+    },
+    {
+      "path": "base44/functions/hubspotImport/entry.ts",
+      "bytes": 7386,
+      "sha256": "6381617837dfc02b47cc127a26939e25e780ad3b7a50077f15b594b2c5476dc5"
+    },
+    {
+      "path": "base44/functions/hubspotIntegration/entry.ts",
+      "bytes": 5598,
+      "sha256": "d34662760b1bb7035d65ee9d7cb9166a5467fad3a3aa6a4f8132ed389dd2adc0"
+    },
+    {
+      "path": "base44/functions/insuranceEmailOps/entry.ts",
+      "bytes": 22210,
+      "sha256": "0bea9d621f180eb493742cd2482184d48fa263dedc79a11fec475b2a3fb57483"
+    },
+    {
+      "path": "base44/functions/insuranceEmailTracking/entry.ts",
+      "bytes": 7024,
+      "sha256": "116e7984b7a2f16925f23be3ed143a92f04e9fed4fb5cc6f20335d6cf0445479"
+    },
+    {
+      "path": "base44/functions/insureAbracadabraManifestWitnessA4/entry.ts",
+      "bytes": 2003,
+      "sha256": "6e3dadbf60c226f2f6300af3f035e7958edfd68a1206a96f9b534c01c6878d5a"
+    },
+    {
+      "path": "base44/functions/insureBobScenarioStudio/entry.ts",
+      "bytes": 12175,
+      "sha256": "01803e0d3fa15f5bffb1aa8a138f56f6d8d0c6754d840e4748e7f08815311d42"
+    },
+    {
+      "path": "base44/functions/insureBobSimulator/entry.ts",
+      "bytes": 10944,
+      "sha256": "28dd603194fb7f4886c4449f3c38217c2719b7fec030bda9e5a613b210177951"
+    },
+    {
+      "path": "base44/functions/insureBobUniversityAI/entry.ts",
+      "bytes": 10512,
+      "sha256": "592ebabb9d7618bb5830990d7db4df81270a219fccc135d44a8160a4f3e4f415"
+    },
+    {
+      "path": "base44/functions/insureBobUniversityWorkspace/entry.ts",
+      "bytes": 5163,
+      "sha256": "e3d0df23654675195a5acb71b613be41b6fa4d3b61a089235a0fbd401a7d69a0"
+    },
+    {
+      "path": "base44/functions/insureBobVoiceGateway/entry.ts",
+      "bytes": 6272,
+      "sha256": "869d317f0812ca8b8c10b565abeb0cdb8a935edbb272e30101ab09b7dc10dd84"
+    },
+    {
+      "path": "base44/functions/insureBobVoiceRelay/entry.ts",
+      "bytes": 10553,
+      "sha256": "68e985acdf259136f1cd70ceb6ff26fc45ba21252d0164772a79874c632865ae"
+    },
+    {
+      "path": "base44/functions/insureCoreAbracadabraIntro/entry.ts",
+      "bytes": 2193,
+      "sha256": "4278899c4aae8a44b8e5218798d5d8f1ec195e60019d0cc187b590550f1c3060"
+    },
+    {
+      "path": "base44/functions/insureCoreCredentialMigrationStatus/entry.ts",
+      "bytes": 3581,
+      "sha256": "86ec34eced46cbabeb63a375b216f3637ea677c5741c4cf557972b822b3eac93"
+    },
+    {
+      "path": "base44/functions/insureCoreProviderDirectory/entry.ts",
+      "bytes": 3872,
+      "sha256": "ef4308a2c1ef75b79195e13cdf663f7522cfa38e433b30d4b6f65b8df9bad53c"
+    },
+    {
+      "path": "base44/functions/insureCoreProviderPreflight/entry.ts",
+      "bytes": 3571,
+      "sha256": "0ec21ee4a06f8349d5d05f79de4f7dfe0c6188c7785067b18e791700394401a9"
+    },
+    {
+      "path": "base44/functions/insureCoreSession/entry.ts",
+      "bytes": 1983,
+      "sha256": "5852d0f1d38fee2456cdb8c423cefe0fc2f6db9d02d9b3b739563d363ee83fec"
+    },
+    {
+      "path": "base44/functions/insureDialer/entry.ts",
+      "bytes": 21457,
+      "sha256": "3610daf3d46e2ec3492dace7dc59a4e012fbd3f6eb27bcaf02ada7b6beb37c93"
+    },
+    {
+      "path": "base44/functions/insureDocSyncEmit/entry.ts",
+      "bytes": 3764,
+      "sha256": "41a1fd575b8287be60475a1527c5a9d7537c065ed0253c72c169ac2a341f0538"
+    },
+    {
+      "path": "base44/functions/insureEmailStudio/entry.ts",
+      "bytes": 9375,
+      "sha256": "3d82a2de703f944ff20862a6bc5c23ac9995b3356bdbe0c63908eeab2c644e55"
+    },
+    {
+      "path": "base44/functions/insureEvacuation/entry.ts",
+      "bytes": 27375,
+      "sha256": "e4c096cbd3aeb156ab54a533b33f5680271c84d4ae37c1e3979658dbbc786ca3"
+    },
+    {
+      "path": "base44/functions/insureFinanceAudit/entry.ts",
+      "bytes": 5680,
+      "sha256": "72c4a93aa5e6f7c8d69e902378e8a23ff15a3932a9909dbe5958857aa75d483c"
+    },
+    {
+      "path": "base44/functions/insureLaunchReadiness/entry.ts",
+      "bytes": 8945,
+      "sha256": "2cfcd0aeba659b0105e33da15c88d9c4fb8fbdc10b1d87a471f2d62b7f3ba89e"
+    },
+    {
+      "path": "base44/functions/insureNativeCoreReadiness/entry.ts",
+      "bytes": 3048,
+      "sha256": "a9d7650f741d900bda9ee566dcc603281782cc3d90a6d75d61cf396d3cd75aae"
+    },
+    {
+      "path": "base44/functions/insureOnboardingOAuthStatus/entry.ts",
+      "bytes": 4412,
+      "sha256": "31eca7c58cafd724e962cc011e11ce7bba4102b5ef8311990d8311b292ac985b"
+    },
+    {
+      "path": "base44/functions/insurePlatformOperatorStatus/entry.ts",
+      "bytes": 2195,
+      "sha256": "9243af0f9786d074ceb93e335d1a25a10e4dc7f68b1cfa09fcda35e578403418"
+    },
+    {
+      "path": "base44/functions/insureRecovery/entry.ts",
+      "bytes": 8791,
+      "sha256": "427014ef135553a58ab5b85bf33e0f8160c364983d66b83a000a915a29917973"
+    },
+    {
+      "path": "base44/functions/insureRelayBridge/entry.ts",
+      "bytes": 7428,
+      "sha256": "138e96b4c82c534faac3acd198f5c2afdfd5a44edbebcee3d61264484230063c"
+    },
+    {
+      "path": "base44/functions/insureSecurityAudit/entry.ts",
+      "bytes": 4115,
+      "sha256": "71ceb6fbd11fcc3580e90cbfa71487f992800a517715d712eed7a1ffcf7ed35b"
+    },
+    {
+      "path": "base44/functions/insureVoiceWebhook/entry.ts",
+      "bytes": 9351,
+      "sha256": "9f691c30c733b919facd404efaaa9f92e955b973719e4151dc1cddcc2ce3cf9e"
+    },
+    {
+      "path": "base44/functions/integrationCenter/entry.ts",
+      "bytes": 6223,
+      "sha256": "e2fd448863d5bacd88d66a41a289764179994a7a9577230d9ec9f6c1a2d417a1"
+    },
+    {
+      "path": "base44/functions/integrationReadiness/entry.ts",
+      "bytes": 3958,
+      "sha256": "3fb4d0e499c6c375e908263701eea176d4379ad9e7760d4a123f502de9e9da8d"
+    },
+    {
+      "path": "base44/functions/integrationSchema/entry.ts",
+      "bytes": 4389,
+      "sha256": "f6f4877f6a88a225437fd55b0a03472c15a99219afe682657c562949596384b0"
+    },
+    {
+      "path": "base44/functions/knowledgeIngest/entry.ts",
+      "bytes": 7782,
+      "sha256": "457a12d2d9ac39d7b0a53447889020585c0bf636369c962d033b06a5893a382e"
+    },
+    {
+      "path": "base44/functions/leadValidate/entry.ts",
+      "bytes": 5940,
+      "sha256": "8356a9e4ba3e7331275f33af5670918e0858d18a9e5c26f97ebb4f4ab4ff69af"
+    },
+    {
+      "path": "base44/functions/liveIntelligence/entry.ts",
+      "bytes": 36418,
+      "sha256": "c5c2e214aacaf3f9a24535b0ec07ef8102cf101bf1f8504d9098f4a56b0fc1b8"
+    },
+    {
+      "path": "base44/functions/microsoftIntegration/entry.ts",
+      "bytes": 10302,
+      "sha256": "dfd5bef377e2dd0a033e5eea0097175d44a610b82043fccedec2c705bb0e73c4"
+    },
+    {
+      "path": "base44/functions/neonLedger/entry.ts",
+      "bytes": 2630,
+      "sha256": "5ffcf15384042c0e5d085d60110f8af70854445389eae6a312c1fe644f1639c7"
+    },
+    {
+      "path": "base44/functions/neonLedgerMigrate/entry.ts",
+      "bytes": 8403,
+      "sha256": "fca401dc8681c3ca70cee0c536f993515476993d2fee671467a493abbc198b53"
+    },
+    {
+      "path": "base44/functions/neonLedgerSelfTest/entry.ts",
+      "bytes": 3793,
+      "sha256": "bf3d977f1b3f3f375215ed3e10f1f2ce7bcac7bff152da6f683c1b9ba4567ef4"
+    },
+    {
+      "path": "base44/functions/onboardingStatus/entry.ts",
+      "bytes": 2459,
+      "sha256": "7d3e92e60ebec821ffbb1034533ff1fdc5376ed4e767c1a242efa1034d8fda29"
+    },
+    {
+      "path": "base44/functions/productCatalog/entry.ts",
+      "bytes": 13491,
+      "sha256": "0dcf44f82aabebe839bb590021ff89d10536e336a041e9eb481761049ccda49f"
+    },
+    {
+      "path": "base44/functions/providerAdmin/entry.ts",
+      "bytes": 13114,
+      "sha256": "c23303ad1f9d8a827bc891073c6acf87756b16b40b718a709dc8e8f205d4204a"
+    },
+    {
+      "path": "base44/functions/provisionAgency/entry.ts",
+      "bytes": 9534,
+      "sha256": "ee38ab53189123faacab24b7f01b9c520f44e013597156ea379bc85e9b5c7d2d"
+    },
+    {
+      "path": "base44/functions/rosieBrandSync/entry.ts",
+      "bytes": 3395,
+      "sha256": "1670fdbb956673cc731b50faed0c24f94344f0a267438adace235e2ae093f3a4"
+    },
+    {
+      "path": "base44/functions/screening/entry.ts",
+      "bytes": 21018,
+      "sha256": "5adf5f6326108ff7dfe9b85ac85d5d39b3282e7bd78b1d92fc49fd86bdeae63b"
+    },
+    {
+      "path": "base44/functions/seatAdmin/entry.ts",
+      "bytes": 3548,
+      "sha256": "7d0b7c7543b650fb4d920a4323b8d3b85d1211654b2d210841be1435fabda054"
+    },
+    {
+      "path": "base44/functions/serviceCredits/entry.ts",
+      "bytes": 4772,
+      "sha256": "f69d5033912a7f116bc6e56c4afc46e6587b2e0c432d8869a0c5b00fa1f08b00"
+    },
+    {
+      "path": "base44/functions/setSeat/entry.ts",
+      "bytes": 3415,
+      "sha256": "96163cfd6aa5d073337ec702ff418cec7060424c1dcb3d47e1ee3e24442e3017"
+    },
+    {
+      "path": "base44/functions/stripeBillingPreview/entry.ts",
+      "bytes": 2026,
+      "sha256": "85291e8213644dc91819975ca5f3523125328cae74bb3697049db7b012d99364"
+    },
+    {
+      "path": "base44/functions/stripeCatalogAudit/entry.ts",
+      "bytes": 5493,
+      "sha256": "450dbc340ca42a5ad9b7cda81157b8f38b8afc404b58d15f4f0eae3f0dfc373f"
+    },
+    {
+      "path": "base44/functions/stripeConnection/entry.ts",
+      "bytes": 5416,
+      "sha256": "9a3f9a87ea23bb857cc0678fcf0c05e49e86d659481465f29c68c3a67f0d743f"
+    },
+    {
+      "path": "base44/functions/stripeNeonReceipts/entry.ts",
+      "bytes": 1494,
+      "sha256": "4588f1777cacdd42730ed22bdaa8c45258aee18e4679d0c4217337715b47ed71"
+    },
+    {
+      "path": "base44/functions/stripeWebhook/entry.ts",
+      "bytes": 3578,
+      "sha256": "2acc3361a3eb23b52b58335a20c08a09a3ad8f8aa87b56b1faa04d86c8aef8c0"
+    },
+    {
+      "path": "base44/functions/stripeWebhookStatus/entry.ts",
+      "bytes": 1262,
+      "sha256": "8c14d6de827645b7284bd703ca15b780fb03b72b0f646a20026dbaae3e341179"
+    },
+    {
+      "path": "base44/functions/subscriptionPlans/entry.ts",
+      "bytes": 2054,
+      "sha256": "fd548c00fc4a603326c2abf4f5a53762bd19830b06f35697fcb092f05444d773"
+    },
+    {
+      "path": "base44/functions/twilioComms/entry.ts",
+      "bytes": 22818,
+      "sha256": "c6cf2bdb1a3d3d397ae2046958c9696f3cb511c763bd89f7c44885164c4347f5"
+    },
+    {
+      "path": "base44/functions/underwriteriqBackup/entry.ts",
+      "bytes": 16934,
+      "sha256": "49f237728a5ade296ea9228b7d150c139ef73ae80a5c8c43049640917e8f4cde"
+    },
+    {
+      "path": "base44/functions/vaultServices/entry.ts",
+      "bytes": 3170,
+      "sha256": "646529c254c37a85373a9000d191a909a088b74964ba56b7d633a42d332c2bbf"
+    },
+    {
+      "path": "base44/functions/verifyVaultEmail/entry.ts",
+      "bytes": 4130,
+      "sha256": "3e22a9dbe528b37593c58ef699612d7dae5d240ef833034e836ff49227858dae"
+    },
+    {
+      "path": "base44/shared/abracadabraBoundedWitnessBodyA4.js",
+      "bytes": 1415,
+      "sha256": "dda01d7e42b93b8c45dd645792d6ac00e91d47f7ddba4c31a3d6d178eb3aa092"
+    },
+    {
+      "path": "base44/shared/abracadabraCoreIntroTransport.js",
+      "bytes": 4125,
+      "sha256": "264b2471535a101da479578c2935ba7b3a1b6e1979befb3aeda5604789cb71bf"
+    },
+    {
+      "path": "base44/shared/abracadabraManifestWitnessA4.js",
+      "bytes": 5581,
+      "sha256": "257e0fa24b7640fab165deb61d85228e17a71b6f12e0dd862d91313fbb0a65de"
+    },
+    {
+      "path": "base44/shared/aiRuntime.ts",
+      "bytes": 17589,
+      "sha256": "3f74e0dc11d8d5c6def525ab9ed4e755a166f4fcf3cb4605ed6db6c567b87fe1"
+    },
+    {
+      "path": "base44/shared/archiveZip.ts",
+      "bytes": 7495,
+      "sha256": "a7664949805917d151f1e118e026bb6ef84ea42c6fc6b8421d29cba3e47cc018"
+    },
+    {
+      "path": "base44/shared/backupRedact.ts",
+      "bytes": 847,
+      "sha256": "e9296d37d57ef74e5a925af4142ce96a83e17e8ce161eda4c10a9df668cc27d4"
+    },
+    {
+      "path": "base44/shared/base44Source.ts",
+      "bytes": 8341,
+      "sha256": "94c9d455ea0c7ea1d410de8182faa47db66ad4b912cace0004be1892b644a38f"
+    },
+    {
+      "path": "base44/shared/brain.ts",
+      "bytes": 1617,
+      "sha256": "9b01f7d1a3856bb321523a1aa564dc10f5076fe3279141d0ee0b6d7a97ed15b7"
+    },
+    {
+      "path": "base44/shared/devAccess.ts",
+      "bytes": 1125,
+      "sha256": "08182807c31b0fa308cee4799a46c34440535316e8cc873729462a44cd5d1793"
+    },
+    {
+      "path": "base44/shared/evacuationInventory.ts",
+      "bytes": 12020,
+      "sha256": "09f5af02dea476aa78a0cb55a42964de81d5cbdf575ecfbcf559bdfd7919903e"
+    },
+    {
+      "path": "base44/shared/githubSource.ts",
+      "bytes": 8315,
+      "sha256": "64cc6f6d068dcaf7c659ee8dd04ba1644b788761ea5f887177828c19d5be1389"
+    },
+    {
+      "path": "base44/shared/insuranceMail.ts",
+      "bytes": 6173,
+      "sha256": "1cb19116dc952f283c7f3ca8788feec0f63718927c5d8883812a162a0a9768a6"
+    },
+    {
+      "path": "base44/shared/insureCoreConnector.ts",
+      "bytes": 1801,
+      "sha256": "25f0436a37970b7d51b90149db60337196dbe03abc732c90ca5e2e7f00a7178f"
+    },
+    {
+      "path": "base44/shared/insureCoreConnectorPolicy.js",
+      "bytes": 5465,
+      "sha256": "995a4ecdfc8559d5c4590b3cc24c3bd2de066e0b268dcb7d0cc2b247fe53e4df"
+    },
+    {
+      "path": "base44/shared/insureCoreCredentialPolicy.js",
+      "bytes": 2407,
+      "sha256": "9ece8861e68573fc70a0817c5fd1b71223660512776a5f5ecb592261a3d5e0a0"
+    },
+    {
+      "path": "base44/shared/insureCoreSeatProjection.js",
+      "bytes": 693,
+      "sha256": "71b4dd2eef706fe43829b57902a47c35d0a1eb3077c9fba8965e8a39a0003471"
+    },
+    {
+      "path": "base44/shared/insureCoreSession.ts",
+      "bytes": 10056,
+      "sha256": "49f599dd88df7df4e0d6abb60ae83127cac50b6a0573447c7df3a743dc11ed7b"
+    },
+    {
+      "path": "base44/shared/insureCoreSessionPolicy.js",
+      "bytes": 4476,
+      "sha256": "b977bb027f843a3f0c117af7c11d32b76f56d22c96a826b8e76d93afce119da7"
+    },
+    {
+      "path": "base44/shared/insureNativeUserConnectorDirectory.js",
+      "bytes": 1456,
+      "sha256": "c0e150810b1d08f4399fd5f9e48284d8440b6b9d5040508db235f21668ac0ade"
+    },
+    {
+      "path": "base44/shared/insureOwnerSeatRecovery.ts",
+      "bytes": 5376,
+      "sha256": "d800dda82316c42f402be210be4788d754705462b215ec327b824cbfa5958a94"
+    },
+    {
+      "path": "base44/shared/insurePlatformOperatorPolicy.js",
+      "bytes": 390,
+      "sha256": "da033954bd0a2482548b3295200f43a8ea5b4b6cdbad59adfd03ccca7381ccbc"
+    },
+    {
+      "path": "base44/shared/insureTwilioTenant.ts",
+      "bytes": 5364,
+      "sha256": "0618d2d66a93b5987ca24ed67d80f9303dc2f7164743c2ba52102fef48fecf53"
+    },
+    {
+      "path": "base44/shared/leadOperations.ts",
+      "bytes": 2493,
+      "sha256": "0dc485f847cfc18ef914dc019e5648fe5041f2b2a0e331bdce6275750f592311"
+    },
+    {
+      "path": "base44/shared/pricing.ts",
+      "bytes": 2796,
+      "sha256": "05d8c7c513585b1b59842665c773cf98951aacb9a765c02ae30d4c186e69b6c9"
+    },
+    {
+      "path": "base44/shared/providerRegistry.ts",
+      "bytes": 8529,
+      "sha256": "ff07071dbc5624161b4ca92be435ec2d90ad2735e11c1f85f724bb100f97834f"
+    },
+    {
+      "path": "base44/shared/rosieLiveIntelligencePolicy.js",
+      "bytes": 7366,
+      "sha256": "baf84969f5a039242f755945c311cd81a01f52a0406c24f165af411a3580aa29"
+    },
+    {
+      "path": "base44/shared/seats.ts",
+      "bytes": 6234,
+      "sha256": "04e8714024f3d89b7af32bab13405a4a30cb234a8a64b1c772f9cddfa171e366"
+    },
+    {
+      "path": "base44/shared/secrets.ts",
+      "bytes": 415,
+      "sha256": "41bcf4f474d9a12bf0f9a985110f9bd230e3b5f5cfce32574476b00e7ed74369"
+    },
+    {
+      "path": "base44/shared/stripeReconciliationRules.js",
+      "bytes": 2028,
+      "sha256": "ccb7ab9263c9cd602a2ec58ecd4224a4f5126995e36e10a0441baa103e79f647"
+    },
+    {
+      "path": "base44/shared/stripeWebhookSafety.js",
+      "bytes": 1419,
+      "sha256": "003e3f6b6449c92bf29dbd5daabe3d372b1a5784f23da6449dfaebb9c4584f44"
+    },
+    {
+      "path": "components.json",
+      "bytes": 444,
+      "sha256": "73e1334afce0f20f01500532e3b63a7cc36238d8a05addef40c476fadf9dc349"
+    },
+    {
+      "path": "documentation/ROSIE_UI_INSURANCE_PILOT_HANDOFF.md",
+      "bytes": 3450,
+      "sha256": "8af5d6c35002117c82446a7aff58b686a384bcb9546d29f0a12c5bedd8968a92"
+    },
+    {
+      "path": "documentation/UNDERWRITERIQ_INTEGRATION_ACTIVATION_AUDIT_2026-11-15.md",
+      "bytes": 4427,
+      "sha256": "3d9d3ea3f3c24496f1bfbc875cf55b46f1437ca39c1bae374664bfc8c7ebe626"
+    },
+    {
+      "path": "eslint.config.js",
+      "bytes": 1578,
+      "sha256": "b0ac68c36cb81cba5bbdd537620b03762164ba276e338fdba73981318f011e60"
+    },
+    {
+      "path": "index.html",
+      "bytes": 657,
+      "sha256": "8964121827d81f21820b4bb72c0c2bd59a8b60c424ef3d68a07a5277005b91db"
+    },
+    {
+      "path": "jsconfig.json",
+      "bytes": 583,
+      "sha256": "e73e9adf0fcd9194c496670efb5251825685314475c9548c3ec4d74056ccc75b"
+    },
+    {
+      "path": "ledger/migrations/001_financial_ledger.sql",
+      "bytes": 5995,
+      "sha256": "bba217dbfb7959acd3d4e18c662a727239f1202939b893b463cdf6b57387da26"
+    },
+    {
+      "path": "ledger/migrations/002_integrations.sql",
+      "bytes": 1195,
+      "sha256": "2ce1408a69b6c525e32158b6fd1eddfa5942fbdaa39a5cb982b7e78c82490ae7"
+    },
+    {
+      "path": "package-lock.json",
+      "bytes": 379268,
+      "sha256": "04066f2d108b755aa1032792e71d406cf9623f608250d1a21ddfe56bc5c0ee5a"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3366,
+      "sha256": "aab2c7fd233eb825bb17494a384ef594855d27bcd9af147e0d431380cd7d5609"
+    },
+    {
+      "path": "postcss.config.js",
+      "bytes": 80,
+      "sha256": "190c877db466995bf1482f4a16abd06e04a89ede3119341e2a86ff96e1737b27"
+    },
+    {
+      "path": "public/insure-pcm16.js",
+      "bytes": 924,
+      "sha256": "72a1b34f63111f0a121a3360e620f40613a9d743284d88b517b3e2a4e86496b9"
+    },
+    {
+      "path": "src/App.jsx",
+      "bytes": 5973,
+      "sha256": "3a06cc43428b7943315ba25c29299cb503a732db55f0d4c8fcd4ca2338028200"
+    },
+    {
+      "path": "src/UnderwriterTheme.css",
+      "bytes": 1724,
+      "sha256": "a4740de016bbd940fdf5397664dfe34828459e5fe08b6e109d5d7a1812cfc70d"
+    },
+    {
+      "path": "src/api/base44Client.js",
+      "bytes": 267,
+      "sha256": "ac90e3b11d391f5ed5d365053acd2d2d30f1f43c06f81d9cfd235c15548a88d9"
+    },
+    {
+      "path": "src/components/AuthLayout.jsx",
+      "bytes": 955,
+      "sha256": "27191e5279ab7a6d30609f7954c64edf586ce11817ca50ca63ed03bd432629ce"
+    },
+    {
+      "path": "src/components/CoreSignIn.jsx",
+      "bytes": 3264,
+      "sha256": "eeb5f8e716cf691bbf0be18db34effb500ed25cd84bb6bc6ffa32288534d9e51"
+    },
+    {
+      "path": "src/components/GoogleIcon.jsx",
+      "bytes": 833,
+      "sha256": "4d5d7b5c6a368f8246fe088eaa158b2cd0872bfafa8e5c495ec39ebb697c4f6b"
+    },
+    {
+      "path": "src/components/Layout.jsx",
+      "bytes": 5826,
+      "sha256": "123eae6db52f5279a92d3532d9df49f72f12f2a3055b39ccfe61d23ae0329508"
+    },
+    {
+      "path": "src/components/MfaFlow.jsx",
+      "bytes": 5015,
+      "sha256": "20459031aa57dd2f3a6997801f1c4f8166d9672c50bf5c661f43585fcff1902e"
+    },
+    {
+      "path": "src/components/MfaManage.jsx",
+      "bytes": 5891,
+      "sha256": "27448df4a613f3f3aa820a75493baa942963a49bd2c78e64a7cd47ae1a35cd79"
+    },
+    {
+      "path": "src/components/MfaMethodSetup.jsx",
+      "bytes": 7944,
+      "sha256": "9c39ac646fb13380dadea8c729909582c0feaafc979af53cca5ea287c6b1ad6b"
+    },
+    {
+      "path": "src/components/MfaParts.jsx",
+      "bytes": 12901,
+      "sha256": "a3d362a332fc695c02384b0e4621246fba05728636e2fca05428eaa4018d9e22"
+    },
+    {
+      "path": "src/components/ProtectedRoute.jsx",
+      "bytes": 1069,
+      "sha256": "f1121449bc7f8f31b2ed2d4a6e0211c8d300319efd58919efdd313dc7b586068"
+    },
+    {
+      "path": "src/components/RecoveryDownload.jsx",
+      "bytes": 2311,
+      "sha256": "2d55865bc2542835bb936b4e7c8273a23db87fdcadc985b56c071832d8b9729c"
+    },
+    {
+      "path": "src/components/ScrollToTop.jsx",
+      "bytes": 805,
+      "sha256": "56f6ecc5d3f0bd692e7d4bb6d89f73ddac4148150718388ef8cf996a985f6138"
+    },
+    {
+      "path": "src/components/UserNotRegisteredError.jsx",
+      "bytes": 1592,
+      "sha256": "5cecb11fe2fb3a03a73e5845b5ee9d26c9255e80feda689b3dfc70822ba288f1"
+    },
+    {
+      "path": "src/components/agent/AgentContactWorkspace.css",
+      "bytes": 24223,
+      "sha256": "4a37179174f9c67a0467c9d4e78e3f6ce5347db1e22fb70ceb6c5a0021ad3ab0"
+    },
+    {
+      "path": "src/components/agent/AgentContactWorkspace.jsx",
+      "bytes": 27956,
+      "sha256": "755128deb3780bafa043f8c37bb2141ea8248163c0cb52c57a97869063fbea94"
+    },
+    {
+      "path": "src/components/agent/InsureDialer.css",
+      "bytes": 4481,
+      "sha256": "5c3a3549b2bf5e16c9ae947f3877831d8f3a94a5b0c9a05e58e158b08b6515f4"
+    },
+    {
+      "path": "src/components/agent/InsureDialer.jsx",
+      "bytes": 8980,
+      "sha256": "572fa2634f01703c1ab6b0a857d5d885f822843176ffbe48e5f4b5547e82ec6d"
+    },
+    {
+      "path": "src/components/bob/AskPanel.jsx",
+      "bytes": 3483,
+      "sha256": "793af630f3edb0e25cabafa76dbe806a4cd989059001aac4773d9a3ca0ddbdd4"
+    },
+    {
+      "path": "src/components/bob/BobRoleplay.jsx",
+      "bytes": 8644,
+      "sha256": "19e078091c9d1c47566831c47fb8dfbd5fc283cd1dc65f25a4eebb9a6e7cb598"
+    },
+    {
+      "path": "src/components/bob/BobVoiceRoom.jsx",
+      "bytes": 13456,
+      "sha256": "76549dad18ebed99efa2485223f12fabea8a3f37c95d16cc26b66d76a1970773"
+    },
+    {
+      "path": "src/components/bob/CoachPanel.jsx",
+      "bytes": 5465,
+      "sha256": "9a9c77d1fa87da6c549d7a666e09749c8c1b162436123aad3c7f5b59d307987d"
+    },
+    {
+      "path": "src/components/bob/university/BobManagerConsole.jsx",
+      "bytes": 7033,
+      "sha256": "5ff3b1abbc41744ea719bb42b0afcc65e68a080637b56c5bcff43dc3b3704313"
+    },
+    {
+      "path": "src/components/bob/university/BobScenarioStudio.jsx",
+      "bytes": 11297,
+      "sha256": "333eddd66227a75d85f1d03e47f36f675d5c7dc909c0880f6e22bff0e68b8009"
+    },
+    {
+      "path": "src/components/bob/university/BobUniversity.jsx",
+      "bytes": 34072,
+      "sha256": "f08a496a1f99b1bb2ee7566c2a7bd2c3f16adeb5b78b89750faacc70ae6e5f5f"
+    },
+    {
+      "path": "src/components/bob/university/UniversityFloatWindow.jsx",
+      "bytes": 4755,
+      "sha256": "6a6f6f5f774e7bab7a24de249428c408990914dc038f86b18f34faf1c61a58ca"
+    },
+    {
+      "path": "src/components/bob/university/bob-university.css",
+      "bytes": 15310,
+      "sha256": "86b027f23f7696e798e7b1a73476260f4735ccdae485e5ff35c8b49af1a7cca1"
+    },
+    {
+      "path": "src/components/clients/ClientDialog.jsx",
+      "bytes": 4100,
+      "sha256": "37ac4b7ea472f299cb7dba6a2ae08f734ea5736eba42510176ec66fc1f1af8a3"
+    },
+    {
+      "path": "src/components/common/EmptyState.jsx",
+      "bytes": 368,
+      "sha256": "b371f273ecd6c90a9c11e741f46fb720d6c5ebce7b3faefd54720176ec7a7aab"
+    },
+    {
+      "path": "src/components/common/Pill.jsx",
+      "bytes": 837,
+      "sha256": "4cc23a9164089ab1082bc60e885066dd3abf61665005e5e76f9c77bdc4b4b9c2"
+    },
+    {
+      "path": "src/components/common/Stat.jsx",
+      "bytes": 558,
+      "sha256": "444f10afefbf2abd3a8effa0c178cd42a11b6afe83d0e2e022e22d20dfd535ef"
+    },
+    {
+      "path": "src/components/email/InsuranceAIEmailStudio.jsx",
+      "bytes": 12382,
+      "sha256": "7864fca8219df6b91b51e91c35cd72638fd254d96fd22ff0de9168b4105adf99"
+    },
+    {
+      "path": "src/components/knowledge/AddSourceDialog.jsx",
+      "bytes": 6301,
+      "sha256": "6d3e0f1230357ec29cc87219e73e64f72ef2345e0df762a05e6fc3970b895070"
+    },
+    {
+      "path": "src/components/knowledge/SourceRow.jsx",
+      "bytes": 1889,
+      "sha256": "9a930a8f8edd3416d4a76dfe439b27e2015d0abe6ddddbdc81d895b786c18dc5"
+    },
+    {
+      "path": "src/components/onboarding/AbracadabraFirst.jsx",
+      "bytes": 5959,
+      "sha256": "9cf9f984c43674175e40786792d71c85413fbde7ff25e993edc754d17e6583f9"
+    },
+    {
+      "path": "src/components/pipeline/Board.jsx",
+      "bytes": 2017,
+      "sha256": "9f51a17eb6f7619812e4943493d1dd63681349cc4a196be14fa857fb92d9baa8"
+    },
+    {
+      "path": "src/components/pipeline/DealCard.jsx",
+      "bytes": 1874,
+      "sha256": "1a145e056b8e4488c083e08378050e4af12ec50ecc35542e61ebf0e5a2e07c32"
+    },
+    {
+      "path": "src/components/prospect/CallTimeline.jsx",
+      "bytes": 2846,
+      "sha256": "33ea755dc988c38f46dc5a555bad6d1571e41944b08638c3e1826fc5ade59d47"
+    },
+    {
+      "path": "src/components/prospect/ConvertClientDialog.jsx",
+      "bytes": 3909,
+      "sha256": "87d8a537fd46c4c949dd0ae0d4e6d86058bb2d9378f172b963635b724ebd034b"
+    },
+    {
+      "path": "src/components/prospect/IntentPanel.jsx",
+      "bytes": 3067,
+      "sha256": "973bcd93ebbd3aa80972700645fe98f5418f205f0b93c2f5faf9a3d1cd9d42a5"
+    },
+    {
+      "path": "src/components/prospect/LogCallDialog.jsx",
+      "bytes": 3781,
+      "sha256": "c9fab863ef51bb5f5ff705c865f1efea213b60a4bd03949f9e9e0cfd980abebd"
+    },
+    {
+      "path": "src/components/prospects/NewProspectDialog.jsx",
+      "bytes": 2981,
+      "sha256": "468a8c81445518d1fccfa0f957972a942ed6b10d28b8113f6645146dc64a63ac"
+    },
+    {
+      "path": "src/components/providers/DevAllowance.jsx",
+      "bytes": 3114,
+      "sha256": "fba4ad22b50adfe6b2f1401cb83de97d2e9ca1a719c67dc3802b516a5c7b4c43"
+    },
+    {
+      "path": "src/components/providers/PricingTable.jsx",
+      "bytes": 3332,
+      "sha256": "7b6a35605d3ba3151788aac39bef66c8345eeb4b4c670414fb3aae7ae3f6ceb5"
+    },
+    {
+      "path": "src/components/providers/ProviderCard.jsx",
+      "bytes": 4457,
+      "sha256": "09a4a82e3f516b456352641ff530d58f2ab1468196d336d6a833fce034322dfc"
+    },
+    {
+      "path": "src/components/readiness/ReadinessChecklist.jsx",
+      "bytes": 8199,
+      "sha256": "655c65ed49799458bd8c651ec6d8cd082e8a21812457e74528afa4cb7311c6f4"
+    },
+    {
+      "path": "src/components/rosie/RosieIntegrationDirectory.jsx",
+      "bytes": 4421,
+      "sha256": "e66b4741104dd3861a62b97786d8066edcf853471d07b46a33e0f9f000581932"
+    },
+    {
+      "path": "src/components/rosie/RosieStatus.jsx",
+      "bytes": 1632,
+      "sha256": "d40249e45816220349460a0db8625e6c3bf322db0ae52d77f77b3cefea0bdad6"
+    },
+    {
+      "path": "src/components/settings/AiKeyVault.jsx",
+      "bytes": 10922,
+      "sha256": "be23a0fe6ae56f5c8fb86fdf2464f73a81ac084538614ad8742564d9a1c8e06d"
+    },
+    {
+      "path": "src/components/settings/AppBackupPanel.jsx",
+      "bytes": 6489,
+      "sha256": "5e8df764ae63414e94c8327a9e30e51955a33ade34b6c1bf10ad66f1c4ab39f2"
+    },
+    {
+      "path": "src/components/settings/CoreCredentialMigrationStatus.jsx",
+      "bytes": 5184,
+      "sha256": "ab5ef0e081aba02c29155244823246868c22c7a68a2d48ace35a0a751205a83c"
+    },
+    {
+      "path": "src/components/settings/DataKeyVault.jsx",
+      "bytes": 7914,
+      "sha256": "968aef97b3995b38d9c22b6fdb21931f2b29982de1f3eebf745b80ef9cbf5c05"
+    },
+    {
+      "path": "src/components/settings/EvacuationPanel.jsx",
+      "bytes": 5283,
+      "sha256": "5cf69669ded3b1ca36bca2fdf52af1212ad12b044b2ba94fab1ad9c63301c272"
+    },
+    {
+      "path": "src/components/settings/ExistingTwilioSetup.jsx",
+      "bytes": 8556,
+      "sha256": "62bb7cff2c3e0cb82689759fdfa8e0aa760cd7780beff16f2616235c9a2fcc32"
+    },
+    {
+      "path": "src/components/settings/NewSecureRecordDialog.jsx",
+      "bytes": 4595,
+      "sha256": "eb2b7306eeabb41a83cfa70fc9662f453b516ac6f426c1bcf342dc2591bfc645"
+    },
+    {
+      "path": "src/components/settings/PhoneNumberRow.jsx",
+      "bytes": 3036,
+      "sha256": "c1cff8d1faccb921df82a1dce6e80f052ba4c65ae41afc78dc09723d9d1a6b09"
+    },
+    {
+      "path": "src/components/settings/PhoneNumbers.jsx",
+      "bytes": 10702,
+      "sha256": "702cfd4958a484f897293503869632d3572b72dbb92d276c03a22e5ff07b1016"
+    },
+    {
+      "path": "src/components/settings/RecoveryControls.jsx",
+      "bytes": 6040,
+      "sha256": "dc3f3c38bb084a12cd4ebd67ac7b22fd125c08328ebcdef91442b1c144dedec0"
+    },
+    {
+      "path": "src/components/settings/SecureRecords.jsx",
+      "bytes": 5539,
+      "sha256": "e236483f23cd3ce1dea1d4a95f0e71755da59d7a73169ff3d1e4a8de5c71d222"
+    },
+    {
+      "path": "src/components/settings/SecurityAuditPanel.jsx",
+      "bytes": 2239,
+      "sha256": "a0c45c86543446e2de7929c809dc91395d7e5a0be136784999bb56dce51f6f68"
+    },
+    {
+      "path": "src/components/settings/VoiceBrowserSetup.jsx",
+      "bytes": 6575,
+      "sha256": "5d9fe79a9a0544ba114f774ee653cff786e6210e83e645df1b30c5f763e2d9b4"
+    },
+    {
+      "path": "src/components/shell/PlatformOperatorGate.jsx",
+      "bytes": 1405,
+      "sha256": "1e3c3e9118fc9b5df7e035273c00d00a34a7987163e26f406eeae1b4a5d24567"
+    },
+    {
+      "path": "src/components/shell/Sidebar.jsx",
+      "bytes": 3446,
+      "sha256": "5ac42bc470c041a4ce926c620c5d29044eb7c45b7ebf0dbe5acb3ece6b20325e"
+    },
+    {
+      "path": "src/components/shell/Topbar.jsx",
+      "bytes": 2152,
+      "sha256": "aaface72f7efb479faf9a3415a0e3cc2187da80ae6d2929705d8691c70d32cae"
+    },
+    {
+      "path": "src/components/shell/UnderwriterNav.jsx",
+      "bytes": 7141,
+      "sha256": "7aee51aa14c6b38f067fc6378ec38ed3ceb226b79e3b2f75e0753808238a2426"
+    },
+    {
+      "path": "src/components/shell/UnderwriterShell.css",
+      "bytes": 14423,
+      "sha256": "ae5f4f7f03cf73720b9d3283344e81239a0cadf496261416411d00a8257913aa"
+    },
+    {
+      "path": "src/components/shell/WorkspacePolish.css",
+      "bytes": 2180,
+      "sha256": "3fbd1c12aae68f2e59277f728702da78bfa05aefc1ea277def5e21b88b293935"
+    },
+    {
+      "path": "src/components/team/OrgSeats.jsx",
+      "bytes": 3413,
+      "sha256": "e1d37124cfd1f4a0f6c2293d10e603c89a34f22c0ec79519085238f36bd80ae5"
+    },
+    {
+      "path": "src/components/team/SeatRoster.jsx",
+      "bytes": 3296,
+      "sha256": "cadc29f1089f6cb1bed5c206c2176597f0a0cb968b89c03a2c791db55d53ece8"
+    },
+    {
+      "path": "src/components/trust/AccessProof.jsx",
+      "bytes": 3286,
+      "sha256": "567f59bde90f0b2be364b166263e67d18008c45e105e2c3771aa290f67f63bfe"
+    },
+    {
+      "path": "src/components/trust/CapabilityRegister.jsx",
+      "bytes": 2113,
+      "sha256": "4e7c465b35dfdbf70282b25336703e7074b9c773ba0af821d314a61a2b6185dc"
+    },
+    {
+      "path": "src/components/trust/DataLifecycle.jsx",
+      "bytes": 2287,
+      "sha256": "7537ededd8d858a095a259c978ca0114c45d523c26e14cbca00897f2393cf8c5"
+    },
+    {
+      "path": "src/components/trust/EncryptionModel.jsx",
+      "bytes": 3693,
+      "sha256": "fc96a8d76eae4ccf685d6bfa11582935dfb1e21abb23659219b2e31a509e3232"
+    },
+    {
+      "path": "src/components/trust/IntegrationCatalog.jsx",
+      "bytes": 2776,
+      "sha256": "c9363752e5ed4d7005519aefc5c4267ebec78d0e7998e4e59e9bf50265164d4b"
+    },
+    {
+      "path": "src/components/trust/StandardsRegister.jsx",
+      "bytes": 3675,
+      "sha256": "d80042f9277fa4008a4d4e84ae24218effaf8809c2e591d57a9af5982413435b"
+    },
+    {
+      "path": "src/components/ui/accordion.jsx",
+      "bytes": 1615,
+      "sha256": "b47533b3783b8149550b8481e4ae93d54bdcbc51d434793c176b0aec5558ee1c"
+    },
+    {
+      "path": "src/components/ui/alert-dialog.jsx",
+      "bytes": 3461,
+      "sha256": "a20098cdc2eb2b5915575d3f0fb7a3e8e6c1035c7eef77144f3fc389e0fdbda0"
+    },
+    {
+      "path": "src/components/ui/alert.jsx",
+      "bytes": 1335,
+      "sha256": "c5baf27fb6a4bf130236fa0f336c21084fee192e8215bb6b20c87436c27f3b38"
+    },
+    {
+      "path": "src/components/ui/aspect-ratio.jsx",
+      "bytes": 140,
+      "sha256": "08b0aa0b05efc573c7d63363c03e83d4b101bfeb54140764e96ddea30659cfcc"
+    },
+    {
+      "path": "src/components/ui/avatar.jsx",
+      "bytes": 1043,
+      "sha256": "703fb6852952bd039b68dc494c004eee1d835fa12647b851722ab9b6b3058b32"
+    },
+    {
+      "path": "src/components/ui/badge.jsx",
+      "bytes": 990,
+      "sha256": "380dcda78ff8fdd80c82b89cb7dd38ffd84c355735fc8f16300ff647e15988aa"
+    },
+    {
+      "path": "src/components/ui/breadcrumb.jsx",
+      "bytes": 2271,
+      "sha256": "4c0972765dc0212c5101446cb931db44b7db68a21ef9d7bc8a75c46f9bb96e42"
+    },
+    {
+      "path": "src/components/ui/button.jsx",
+      "bytes": 1679,
+      "sha256": "6c28699c64ff8c36ec5a2baf835d6bfa141cedeaf472b97d64671dac6cf7cbf8"
+    },
+    {
+      "path": "src/components/ui/calendar.jsx",
+      "bytes": 2851,
+      "sha256": "06e0c81497bda70ac24855b54fddd385557cbc3be8d8066a345bedbec551b3ee"
+    },
+    {
+      "path": "src/components/ui/card.jsx",
+      "bytes": 1440,
+      "sha256": "8ab6f42e722e9c51752ce2f14aabb2696bddc0b6818041fb8f313f670955c2c4"
+    },
+    {
+      "path": "src/components/ui/carousel.jsx",
+      "bytes": 4821,
+      "sha256": "55eb9456609f96f5c28c1fa35fe79554fc0ffab12883e3aceb041ff10e347e83"
+    },
+    {
+      "path": "src/components/ui/chart.jsx",
+      "bytes": 8639,
+      "sha256": "c4684b470cae53b857a08e5fe006d4406450a442a103858beb179ec810aba2b3"
+    },
+    {
+      "path": "src/components/ui/checkbox.jsx",
+      "bytes": 880,
+      "sha256": "b0260cb7767493d8273f5def1b7d32e844d068db5f5760258d333ae6ad88f0d8"
+    },
+    {
+      "path": "src/components/ui/collapsible.jsx",
+      "bytes": 329,
+      "sha256": "f4cdd104de29928bfcd40b865c7d08eed9157a537fbb8b5e6d0921f02b63cc04"
+    },
+    {
+      "path": "src/components/ui/command.jsx",
+      "bytes": 3897,
+      "sha256": "e7cea37aff49e211ffea1bf3ed67add6ce1ab29862e902aff739fcd11014f06f"
+    },
+    {
+      "path": "src/components/ui/context-menu.jsx",
+      "bytes": 5995,
+      "sha256": "5fe320cad9ee1833e9528f86e340f83f419f77790549f4cff083fad329e8dc4c"
+    },
+    {
+      "path": "src/components/ui/dialog.jsx",
+      "bytes": 3228,
+      "sha256": "50a7cc4ae5ce0f2527662ed9742d35b8c4933d1629a2740b26890793aee00742"
+    },
+    {
+      "path": "src/components/ui/drawer.jsx",
+      "bytes": 2359,
+      "sha256": "3d2dce97d3f6bc5dfa887e87c6688228298526bfdc29a28f2edbd6c1dc2eb47a"
+    },
+    {
+      "path": "src/components/ui/dropdown-menu.jsx",
+      "bytes": 6157,
+      "sha256": "d36cd67e71781bbb03059b057b6f686445477a4275120359178729574398c465"
+    },
+    {
+      "path": "src/components/ui/form.jsx",
+      "bytes": 3141,
+      "sha256": "d899b071230c321acdb2996cbe02d84a46dd9825f81af1015f7e54c6b9ee211c"
+    },
+    {
+      "path": "src/components/ui/hover-card.jsx",
+      "bytes": 1070,
+      "sha256": "3b49e533ad60995767a3419351642037438e8f27b62132115fc71115cf1fd0ad"
+    },
+    {
+      "path": "src/components/ui/image-helpers.js",
+      "bytes": 3196,
+      "sha256": "6c302bd1ac9ee28aa03a8a0cc6d9e926a93fb034f36e7148d6933d82b853009e"
+    },
+    {
+      "path": "src/components/ui/image.jsx",
+      "bytes": 3996,
+      "sha256": "23653558c4971119743fb5f9844012b7e2536dd959c3eeba40bb942764142e17"
+    },
+    {
+      "path": "src/components/ui/input-otp.jsx",
+      "bytes": 1811,
+      "sha256": "78a437a82203c1d9d22d47db830bdc67d49d6473c5c28ad77634eeb8c399a649"
+    },
+    {
+      "path": "src/components/ui/input.jsx",
+      "bytes": 690,
+      "sha256": "4455aea152904f128df0ecd82047bbceb23e06ffcc9ccc7cbb3bcc87df5bcc4f"
+    },
+    {
+      "path": "src/components/ui/label.jsx",
+      "bytes": 525,
+      "sha256": "37c6425d2a5c798ade4e60f89f86054d703433a8977e12d796de2b5bb4e3d0b7"
+    },
+    {
+      "path": "src/components/ui/menubar.jsx",
+      "bytes": 6790,
+      "sha256": "5411f1b8221d9a34fc9b58f830642cfa3a33c776d0072014690e2f024515391d"
+    },
+    {
+      "path": "src/components/ui/navigation-menu.jsx",
+      "bytes": 4217,
+      "sha256": "a1f789747cb750329a33ee04c54209b044239a15ba200fb9d7da1f2ce6b73403"
+    },
+    {
+      "path": "src/components/ui/pagination.jsx",
+      "bytes": 2322,
+      "sha256": "1d519fc3ba1c8c6cf7f2d30c98739ecba2fa7af35cbc024d6793785e7a6d65c8"
+    },
+    {
+      "path": "src/components/ui/popover.jsx",
+      "bytes": 1166,
+      "sha256": "199cc7b3d810013867ae91305f0966b8a66526a1c13d10248c38ee1797d169db"
+    },
+    {
+      "path": "src/components/ui/progress.jsx",
+      "bytes": 667,
+      "sha256": "1ad2808d51c365f04f23a4e985b03274dcc30735d74db68e1f78332a6533859c"
+    },
+    {
+      "path": "src/components/ui/radio-group.jsx",
+      "bytes": 1135,
+      "sha256": "10ced1e6932e4fe53d6c18201f50b8bb4b334b4372f01ce5f0993aa2a6bb9110"
+    },
+    {
+      "path": "src/components/ui/resizable.jsx",
+      "bytes": 1570,
+      "sha256": "4e74fb31b8321012570554dc8c55a58aacf1adcced2fdc43085c67ff96ce9773"
+    },
+    {
+      "path": "src/components/ui/responsive-image.jsx",
+      "bytes": 2427,
+      "sha256": "e15b3be64dd8d69183a64c052becafaa6b9a27472bf358edc9fced194e09ba5b"
+    },
+    {
+      "path": "src/components/ui/scroll-area.jsx",
+      "bytes": 1362,
+      "sha256": "3de4bed34be51a940243b0fbf8c6d9324ecb416a91a919d65ca18d15a7ba32a1"
+    },
+    {
+      "path": "src/components/ui/select.jsx",
+      "bytes": 4677,
+      "sha256": "15c7a0e4c45b655ffa8d3f3be8bdaab727a19fd6baa95b34056bf02c7254243e"
+    },
+    {
+      "path": "src/components/ui/separator.jsx",
+      "bytes": 600,
+      "sha256": "2c82247abd573d0f4a93eb259166e3b778365b58c0d18921b4739d5ba4b29e7e"
+    },
+    {
+      "path": "src/components/ui/sheet.jsx",
+      "bytes": 3549,
+      "sha256": "33f27d1b55925dbc354d0a61b0cbc6f977352da13f4df519f06e5b5bd9ed2d5c"
+    },
+    {
+      "path": "src/components/ui/sidebar.jsx",
+      "bytes": 20643,
+      "sha256": "828bec5ac1ec715fe50deebae08a7da23f01e9b0dcb221b110e37de63eb22d3c"
+    },
+    {
+      "path": "src/components/ui/skeleton.jsx",
+      "bytes": 227,
+      "sha256": "c5f32316d9f8feeba529bac6321766424067185afee5f29a15bb18145adaf1bc"
+    },
+    {
+      "path": "src/components/ui/slider.jsx",
+      "bytes": 914,
+      "sha256": "1761bfaa0a06480b76b31511e4a5c24903b407732e027fc11ad615dd3d93a562"
+    },
+    {
+      "path": "src/components/ui/sonner.jsx",
+      "bytes": 799,
+      "sha256": "f1309f953467d583202225d08414161fc3183758ac38c997249eb63686a27ba8"
+    },
+    {
+      "path": "src/components/ui/switch.jsx",
+      "bytes": 1025,
+      "sha256": "880e95637cc1d90ef4476f79114afd2fa7b5f6e5da1f49a70e0efc1f84aa0c8a"
+    },
+    {
+      "path": "src/components/ui/table.jsx",
+      "bytes": 2231,
+      "sha256": "301509bb8337184f1b299cb15b8d4f8ec8f0d3bbc17a2ffdf33ff58f7eaa444e"
+    },
+    {
+      "path": "src/components/ui/tabs.jsx",
+      "bytes": 1529,
+      "sha256": "57591bdfb3fa931b06edcf4168b6881a79785c674ad0618003d12cd656072350"
+    },
+    {
+      "path": "src/components/ui/textarea.jsx",
+      "bytes": 587,
+      "sha256": "b64a8fabf495dd59dbfd23914334ffbdfa695f506a133370603a49eca1243f62"
+    },
+    {
+      "path": "src/components/ui/toast.jsx",
+      "bytes": 3915,
+      "sha256": "cf9d4869024d879c2e0c4122f74dd0d7cfc834c7377634a14e1bfc47db1d15e0"
+    },
+    {
+      "path": "src/components/ui/toaster.jsx",
+      "bytes": 785,
+      "sha256": "fc1bce32d9a45f5be28c67b486962b90eed76742f3c0995f5fb908ffc6bde3cd"
+    },
+    {
+      "path": "src/components/ui/toggle-group.jsx",
+      "bytes": 1284,
+      "sha256": "1c7566b9f2aa00f0afdf161527be90588a11386158dca55425ea0d8c0e3883e4"
+    },
+    {
+      "path": "src/components/ui/toggle.jsx",
+      "bytes": 1310,
+      "sha256": "e8fe6de52ef73d6fa868229ae7a21e681fb3088975847d6ee65a8387731c1c79"
+    },
+    {
+      "path": "src/components/ui/tooltip.jsx",
+      "bytes": 1091,
+      "sha256": "73e47a5dde6c55aca2e32e429ba95d8746ce2cca02cc718613f337b5bc9f5f19"
+    },
+    {
+      "path": "src/components/ui/use-responsive-image.jsx",
+      "bytes": 1469,
+      "sha256": "2bf5573b4688bea5f3edf76c68889737c8b8e0163b5fb4c3b4ab5da5715e25b9"
+    },
+    {
+      "path": "src/components/ui/use-toast.jsx",
+      "bytes": 3379,
+      "sha256": "40f2839736597a3f7d54e4359a375c5991ce58eb341d8abb944874ac0dce9bbc"
+    },
+    {
+      "path": "src/components/vault/AssignLeadDialog.jsx",
+      "bytes": 2563,
+      "sha256": "6de37e8f921fc1d7d93362197949b9f8eaa45058e8683929e0e72c2f07caf628"
+    },
+    {
+      "path": "src/components/vault/ImportLeadsDialog.jsx",
+      "bytes": 3771,
+      "sha256": "036a8f0ee6d1fcdbd60c2fa07bb00a144dc9913dae8dc22a7f8bc27194059bdc"
+    },
+    {
+      "path": "src/components/workspace/AiProviderPicker.jsx",
+      "bytes": 1486,
+      "sha256": "dfed7c014537d20352349a07ae4ca78a1dd7b11e7b5aaefcc01bcce4ce63373e"
+    },
+    {
+      "path": "src/components/workspace/IntegrationPicker.jsx",
+      "bytes": 3060,
+      "sha256": "4681815c74117be73464c4af74f5cda08f5cd8996052cb2f882eecb6a942ccfb"
+    },
+    {
+      "path": "src/hooks/use-mobile.jsx",
+      "bytes": 545,
+      "sha256": "a136217739e79f9d02440e711b9bd1abb6adf60f1a83b45a39a009a09568ad1c"
+    },
+    {
+      "path": "src/hooks/use-size.jsx",
+      "bytes": 900,
+      "sha256": "9d9e943e8dadcc95a2be6c40c20dee85029c87b443ed1fa1c6104d10ae7b9bdc"
+    },
+    {
+      "path": "src/hooks/useInsureBobBrowserBridge.js",
+      "bytes": 10841,
+      "sha256": "5aec4b6bc411fd0c3726eb6362c91fe0750938dbb75a28ba46c7e86123e1be1c"
+    },
+    {
+      "path": "src/index.css",
+      "bytes": 3771,
+      "sha256": "14347fe82b89f390eda5bf5b4d950d90637d8e75f66e3078edb562f4ae222878"
+    },
+    {
+      "path": "src/lib/AuthContext.jsx",
+      "bytes": 6509,
+      "sha256": "dd5610c39a286f5ba105819f8749c1c2ef93378a9c509d91d4550c79ec717be1"
+    },
+    {
+      "path": "src/lib/InsureDialerContext.jsx",
+      "bytes": 5592,
+      "sha256": "425c86e46f3be57a6ff405bd3a2692c59b0ae5a43e3d348195b5a6f27d1ddbe4"
+    },
+    {
+      "path": "src/lib/PageNotFound.jsx",
+      "bytes": 3930,
+      "sha256": "8536e2091188275762a6729ecd77a77b8c5f1187525ae4189df42c95ca42f196"
+    },
+    {
+      "path": "src/lib/abracadabraOnboardingPolicy.js",
+      "bytes": 838,
+      "sha256": "321c2fff596ebef4419309e4c75df424a8a70d952c5493bc6b8da03305b2f120"
+    },
+    {
+      "path": "src/lib/abracadabraPublicContractCheck.js",
+      "bytes": 2992,
+      "sha256": "f29fe34a8d374aad3f77d16ed104f9adab8b15d09528c935c10414780b367c7b"
+    },
+    {
+      "path": "src/lib/abracadabraUntrustedExtensionHint.js",
+      "bytes": 2918,
+      "sha256": "9f71322b0ae0479a06e6675cb84c2c781e435d8d61acd8f46a0d736bd7780f8e"
+    },
+    {
+      "path": "src/lib/aiProviders.js",
+      "bytes": 1710,
+      "sha256": "ab2f00ce8409536b59a85a5bc7cbe37d1f71b6ca97203cd54bf895d855db2a66"
+    },
+    {
+      "path": "src/lib/api.js",
+      "bytes": 200,
+      "sha256": "c206d6f51ddd2b82578450bbc19684e6a86de970c3e835389cb977e58eca3ec2"
+    },
+    {
+      "path": "src/lib/app-params.js",
+      "bytes": 822,
+      "sha256": "e2969325001b9b38a87facca370532aa195123477262eb79897f38390e41b6af"
+    },
+    {
+      "path": "src/lib/audit.js",
+      "bytes": 752,
+      "sha256": "8ca9a5b6cfafe7118328c5da1132f433cf25a107dcffa8a8df9000085df69744"
+    },
+    {
+      "path": "src/lib/authMfa.js",
+      "bytes": 2378,
+      "sha256": "efdaeaf900b2f944a11d0eea83a5fb9957c4e591c57645d6f1efb41ab768685b"
+    },
+    {
+      "path": "src/lib/authMfaFlow.js",
+      "bytes": 7162,
+      "sha256": "a84c4ac8a3a8cc39f47992bfeda62dff4d779f0ecc2fca26c2d0bc8b7684b477"
+    },
+    {
+      "path": "src/lib/authReturnTo.js",
+      "bytes": 1470,
+      "sha256": "945e12ab4a68e6166ddefbb9c91983d04e7b55db7bb2a3af628a192b95de01c9"
+    },
+    {
+      "path": "src/lib/coreOnboardingSetup.js",
+      "bytes": 505,
+      "sha256": "79ecd8457265625e0c6d22d74ba09d4f90a0f23e4b860051e2523a0d2c100c9a"
+    },
+    {
+      "path": "src/lib/crypto.js",
+      "bytes": 4126,
+      "sha256": "c0b19ac9aa460201f8cc61d9248bd82799b4e0345987d438c92cbb55e01219f8"
+    },
+    {
+      "path": "src/lib/csv.js",
+      "bytes": 1801,
+      "sha256": "1ef13eb8205bd1a33c9c407ce26690e5f5c81d2e3e3e7d6ea09f77abd974147d"
+    },
+    {
+      "path": "src/lib/display.js",
+      "bytes": 1675,
+      "sha256": "face09953d93ae1b8338b848fba0ded3201b9cef5b1d75ca257beac28ddb106b"
+    },
+    {
+      "path": "src/lib/insuranceEngagement.js",
+      "bytes": 1598,
+      "sha256": "cb3cce368e47f25ccf391938b28e8ac9ba7b6471baee2df492601c9ba05e4c35"
+    },
+    {
+      "path": "src/lib/insureBobMuLaw.js",
+      "bytes": 1632,
+      "sha256": "c367295923bf7d4bdc88dcf9c02ad9c99c3fc3e7d20ef279d880aa13f09df61b"
+    },
+    {
+      "path": "src/lib/integrations.js",
+      "bytes": 9437,
+      "sha256": "f62508f3831f39c30096cf1ef986df22dc60e6be0e1aa1c0852cca1fb2ab74a7"
+    },
+    {
+      "path": "src/lib/leadOperations.js",
+      "bytes": 2493,
+      "sha256": "0dc485f847cfc18ef914dc019e5648fe5041f2b2a0e331bdce6275750f592311"
+    },
+    {
+      "path": "src/lib/nativeUserConnectorDirectory.js",
+      "bytes": 164,
+      "sha256": "bc2e88f7f732d742418bbe442b92d46e1263ebfd80e4d12e5ddca4502f7be7bd"
+    },
+    {
+      "path": "src/lib/onboardingContinuePolicy.js",
+      "bytes": 864,
+      "sha256": "7990d0bfc48a0b0195dee73bcd1385346b8827adf5ffe7716bec3e292b4beee6"
+    },
+    {
+      "path": "src/lib/onboardingOAuthDraft.js",
+      "bytes": 2164,
+      "sha256": "f4dbb894220a5089445342ca4c2fb9195f6648944369dff2e93fe80be58b9da7"
+    },
+    {
+      "path": "src/lib/query-client.js",
+      "bytes": 197,
+      "sha256": "0a080b6d9a1ed9f5f32150d9e3faa928f955d2b8d6206831e2b1658e84612c92"
+    },
+    {
+      "path": "src/lib/rosieBrandRuntime.js",
+      "bytes": 3459,
+      "sha256": "0280e303519049ea0208d105d7bf0a295255bc0f3aebb4fe2e170e4b41a001d6"
+    },
+    {
+      "path": "src/lib/subdomains.js",
+      "bytes": 1928,
+      "sha256": "835e79f09963643a8b33628d5160f1fa76973df15dcf415ff2c6c189accaa503"
+    },
+    {
+      "path": "src/lib/usePlatformOperator.js",
+      "bytes": 1490,
+      "sha256": "246dfbcfb98f361b4452439eafbd4d577614f7d0aa8e6b25e5256089c83fcebb"
+    },
+    {
+      "path": "src/lib/utils.js",
+      "bytes": 190,
+      "sha256": "4f592359765d69c32c3617700fa111af9a6a9cac8f18cb1987c25503a343c203"
+    },
+    {
+      "path": "src/lib/workspace.jsx",
+      "bytes": 3735,
+      "sha256": "c87d9aba99e5708c10320853919eb2f78f62b9fe069023909a992e2b3352d778"
+    },
+    {
+      "path": "src/main.jsx",
+      "bytes": 313,
+      "sha256": "3716a7d9fbae89ec43ec945d9402ea8defb930ae0f11bdddb7fc3f04ca7ecb13"
+    },
+    {
+      "path": "src/pages/AdminSubscriptions.jsx",
+      "bytes": 4438,
+      "sha256": "5cd51124f662149e0846cb45dd21bb95ba0be49d10bd1f306bb741fa8e8e7fd2"
+    },
+    {
+      "path": "src/pages/Audit.jsx",
+      "bytes": 4852,
+      "sha256": "8df0c2f1b18c819a23c6b343ae1fa68717b2dd6a2275e91663d5db213462fdbe"
+    },
+    {
+      "path": "src/pages/Bob.jsx",
+      "bytes": 207,
+      "sha256": "4cfc08b5d3de1e751d405694ca9871cbf5b648d2837db63a14227f6d83405565"
+    },
+    {
+      "path": "src/pages/ClientDetail.jsx",
+      "bytes": 2279,
+      "sha256": "73f2d72d131adc2b17b38d9cfd34ac819a7e5f55739dd5bb5e9c619f7e50d089"
+    },
+    {
+      "path": "src/pages/Clients.jsx",
+      "bytes": 3264,
+      "sha256": "08f3a1c3989cd985a3a1fee62c934cdfc61242100af9d6c8cce034e6a500cc33"
+    },
+    {
+      "path": "src/pages/EmailCenter.jsx",
+      "bytes": 24709,
+      "sha256": "1727f245928501b77129636c58be97af214e7d961c8c39ae388bb476df17544c"
+    },
+    {
+      "path": "src/pages/ForgotPassword.jsx",
+      "bytes": 205,
+      "sha256": "c64354b2dc1536e3b594bc2ee628d66db8cd80b9520aaa9b2a260bd3baade1f6"
+    },
+    {
+      "path": "src/pages/GoogleIntegrationCallback.jsx",
+      "bytes": 1227,
+      "sha256": "ac4fae432a4400dac6649a6dd864627e80e0f7249db3b3dc954a23f632fbee58"
+    },
+    {
+      "path": "src/pages/Home.jsx",
+      "bytes": 9704,
+      "sha256": "361e102a0095c511205cc1c36a68eaadb620ba9e075f95e528529b7a0469b5b7"
+    },
+    {
+      "path": "src/pages/InsureLaunchReadiness.jsx",
+      "bytes": 8552,
+      "sha256": "49c3a48d962be954f98a5850a86ccde12744aa65186886893ce3712284ff722a"
+    },
+    {
+      "path": "src/pages/IntegrationCenter.jsx",
+      "bytes": 34163,
+      "sha256": "84a784eda0bed49153a3a14933e9749b8b796b80aea968d9afb70b7f52fbe374"
+    },
+    {
+      "path": "src/pages/Knowledge.jsx",
+      "bytes": 6473,
+      "sha256": "e6a5572551483a51227fbeb3c4e7ccee01d815ad2fb5d98a8201ebebcb9cb7fa"
+    },
+    {
+      "path": "src/pages/Launch.jsx",
+      "bytes": 1757,
+      "sha256": "76fec2ca9039f833a917f79fa46ff21cbe6cb0532f0bb58c5cc0afa75f831491"
+    },
+    {
+      "path": "src/pages/LeadVault.jsx",
+      "bytes": 19346,
+      "sha256": "7c49d0d240766867a058a1ec5c314f752b9d08f03284d3e5bbd3aa4d31049cdc"
+    },
+    {
+      "path": "src/pages/LiveIntelligence.css",
+      "bytes": 10289,
+      "sha256": "b2c078d354b341882d06a794ed79b559cea39e471a2fb3cb5f5c7251be1c2dfd"
+    },
+    {
+      "path": "src/pages/LiveIntelligence.jsx",
+      "bytes": 31268,
+      "sha256": "39cfd8175e1828a4b05b216faff36d4f291b1b11bb8215e9cd82007b1619cfeb"
+    },
+    {
+      "path": "src/pages/Login.jsx",
+      "bytes": 105,
+      "sha256": "2366ed3bf663899d263a45495427b4840bf99db4378674426998c0735cc313a5"
+    },
+    {
+      "path": "src/pages/MasterPlan.jsx",
+      "bytes": 24837,
+      "sha256": "f2d249ab4a09bd81e5a8ec25e4c2d2b7ff4af4417ca88c0025c2c6aab6d55c1a"
+    },
+    {
+      "path": "src/pages/Mfa.jsx",
+      "bytes": 5635,
+      "sha256": "5f595159e536702a7b8079ae4b1579f5e6212309f85ef141b51f99bbbbd22bbe"
+    },
+    {
+      "path": "src/pages/MicrosoftIntegrationCallback.jsx",
+      "bytes": 1698,
+      "sha256": "7d7ba4608f7df07d5120146127b85d9ff3e27322db3404bfa4cd2b40dd767176"
+    },
+    {
+      "path": "src/pages/OAuthConsent.jsx",
+      "bytes": 13424,
+      "sha256": "9ff2e4119b12b0f94cb1f6c136c337b88abdadb4b425fef0a88781fdf80724a2"
+    },
+    {
+      "path": "src/pages/Onboarding.css",
+      "bytes": 11549,
+      "sha256": "7ac39835507d01b37a0d7d5637328f7285ec20164b9be38b7a6c3a7b2d685b5d"
+    },
+    {
+      "path": "src/pages/Onboarding.jsx",
+      "bytes": 18149,
+      "sha256": "759363f85adf4b9867fb4f015b55deb056e8c353d5f68f82d5255c99f39934f3"
+    },
+    {
+      "path": "src/pages/OnboardingFinish.jsx",
+      "bytes": 2005,
+      "sha256": "0a7ae7f280b6c0d68a4f0f0d6c466806d173df4ca0ac6c66778fee6878406cce"
+    },
+    {
+      "path": "src/pages/Products.jsx",
+      "bytes": 12949,
+      "sha256": "cabb8b3d2222b41cf7f8bebceef92e095ae4d7825b3f6c79dca5a6e4db158c4e"
+    },
+    {
+      "path": "src/pages/ProspectDetail.jsx",
+      "bytes": 15569,
+      "sha256": "2ef2556e32e3e05d18372e749a711c6813fa400c7f437b11f41645d340ee8cc7"
+    },
+    {
+      "path": "src/pages/Prospects.jsx",
+      "bytes": 5208,
+      "sha256": "6cfb2c1519237c83fbe71abacedf83464c1d81ca440b51b382de2684e1749072"
+    },
+    {
+      "path": "src/pages/Providers.jsx",
+      "bytes": 6660,
+      "sha256": "810b8349be33dea47b58d0305d890da150a51da91315b174c268d8ee70604915"
+    },
+    {
+      "path": "src/pages/Register.jsx",
+      "bytes": 240,
+      "sha256": "93bd1a17e0974ad2e2a601701d60a11c0fde7b551f148f86e329ffc300f04dbe"
+    },
+    {
+      "path": "src/pages/ResetPassword.jsx",
+      "bytes": 229,
+      "sha256": "fdc96f0059c5f3294cd07feae833ed51f15229260145e69c69ef4263dd18971a"
+    },
+    {
+      "path": "src/pages/ServiceCredits.jsx",
+      "bytes": 21032,
+      "sha256": "3e6acad0970e6c5e0ca622a2887f8c42d30b06386f1e167e507afe1b46abc521"
+    },
+    {
+      "path": "src/pages/Settings.jsx",
+      "bytes": 18701,
+      "sha256": "cfb8962768b61e6861f7ad35d8308203628ca374369f72a1183490e89ffee922"
+    },
+    {
+      "path": "src/pages/Team.jsx",
+      "bytes": 6518,
+      "sha256": "2f81d5b86a8921f5b182cddea3bddddb23697c60ee7b22ff24cdf5da36557913"
+    },
+    {
+      "path": "src/pages/Trust.jsx",
+      "bytes": 1261,
+      "sha256": "8eb0009a595d09426c6d2cecd60a54a31b38715629d4ae152069788c03bc47eb"
+    },
+    {
+      "path": "src/pages/UnderwriterDashboard.css",
+      "bytes": 9626,
+      "sha256": "d3a1def024935ee0efe9f40bf2ab3d6f8d44b262abbefee1ddf33b5f405b22af"
+    },
+    {
+      "path": "src/utils/index.ts",
+      "bytes": 97,
+      "sha256": "1bd31d3e8630b19dcb1d92878a2501d5e29fc935eab48ec5d90e66c410cf7e1a"
+    },
+    {
+      "path": "tailwind.config.js",
+      "bytes": 2960,
+      "sha256": "8aa21f17f21044816244a1e7d9adedba028a3f048e018abe8e8e39225a5862d2"
+    },
+    {
+      "path": "tests/abracadabraAgent4Witness.test.mjs",
+      "bytes": 4189,
+      "sha256": "6f867ca233b146780a7a4cbeb2e2409fef4ce5cf05696bcd1da156880e908f70"
+    },
+    {
+      "path": "tests/abracadabraAgent4WitnessBoundedBody.test.mjs",
+      "bytes": 3428,
+      "sha256": "b2cafd308ad4ec72cea4ae9dea4650de92f7852b4142e646f18325fb0f8eb2ea"
+    },
+    {
+      "path": "tests/aiRuntime_test.ts",
+      "bytes": 5434,
+      "sha256": "09da32467f34a8afa7f8e255e7dcee6db11267910e1bde5b48c9090a424ac9cc"
+    },
+    {
+      "path": "tests/helpers/insureCoreTestHarness.mjs",
+      "bytes": 4037,
+      "sha256": "e9de31faf17aa296604e8bac65cc9c2c74e423492e567b6668bb316e02376b49"
+    },
+    {
+      "path": "tests/insurance-engagement.test.mjs",
+      "bytes": 1820,
+      "sha256": "ab234f30d7c695e1fbd465c5646b4ba76f901a2c7e7458b4156decadac09fd2f"
+    },
+    {
+      "path": "tests/insureAbracadabraFirstStep.test.mjs",
+      "bytes": 3433,
+      "sha256": "ccb13c42d92a1cb59ddb2b9c1ba0a7a266554858092caabc5e699f88e3ff452a"
+    },
+    {
+      "path": "tests/insureAgent4BrowserPublicIntroFallback.test.mjs",
+      "bytes": 6309,
+      "sha256": "91c5a4a228158c6d4fe294982ce86f5e9e4546b3318b0b6d5142d7afe59ad653"
+    },
+    {
+      "path": "tests/insureAgent4UntrustedExtensionHint.test.mjs",
+      "bytes": 4898,
+      "sha256": "f0a5533b4cba47d6c69d09321e26c09270825f2bb9ae41886ad5c00c369ee750"
+    },
+    {
+      "path": "tests/insureCoreAuthFeedback.test.mjs",
+      "bytes": 9764,
+      "sha256": "38265c3bd102895dc23ed4080ef814073525d740f6d7f1da5fc8e9e93cfcb267"
+    },
+    {
+      "path": "tests/insureCoreConnectorRuntime.test.mjs",
+      "bytes": 16314,
+      "sha256": "a522281959a7acdf50b65d6a6f4e946ceb596399c6d1ad3ddab85520f5428cec"
+    },
+    {
+      "path": "tests/insureCoreCredentialPolicy.test.mjs",
+      "bytes": 1464,
+      "sha256": "a607de3f82e1f6653260e7b9e2196a554ae0f65803f1512f1a2286ccae28a873"
+    },
+    {
+      "path": "tests/insureCoreProviderDirectoryContract20261120.test.mjs",
+      "bytes": 1628,
+      "sha256": "99dd41e6a51869c07585946d7a3c87739fa5bf8447ca7cf772fdf74aaaf39a3b"
+    },
+    {
+      "path": "tests/insureCoreProviderPreflightRedirects.test.mjs",
+      "bytes": 3010,
+      "sha256": "f4a94bfd39f4f8d91917e03e8e77348bca3ff6b615f50687cf3afb83db7c02b0"
+    },
+    {
+      "path": "tests/insureCoreSessionDiagnostics.test.mjs",
+      "bytes": 11895,
+      "sha256": "ef5f1905c124f61cd2c5f72266a0c4e4daa275b213741c941e5301c45a320b28"
+    },
+    {
+      "path": "tests/insureCoreSessionPolicy.test.mjs",
+      "bytes": 7347,
+      "sha256": "43372bcbca3e8e4d48105a7209b56866aaed1d07cb013e1993b09f7cbc3c0e8d"
+    },
+    {
+      "path": "tests/insureCoreSessionRuntime.test.mjs",
+      "bytes": 12784,
+      "sha256": "05290db2c59492c0411bb79f5c025fb9044a41cfd3b473ed178029869056a10b"
+    },
+    {
+      "path": "tests/insureCustomerEntryAndLegacyCallback.test.mjs",
+      "bytes": 1935,
+      "sha256": "d0ff5b5cc7375d66eec2591c4d168b26551fcf0669ba0bac476fb85bd7a9aa8a"
+    },
+    {
+      "path": "tests/insureGoogleBase44CoreAuthBoundary.test.mjs",
+      "bytes": 1441,
+      "sha256": "0b9409902a283490be3bb6e2f61f980861a9713fa1ee3182eee6ed54fb127bde"
+    },
+    {
+      "path": "tests/insureOnboardingBulkOAuth.test.mjs",
+      "bytes": 2451,
+      "sha256": "60867e6612fbb681655ac2d5cf5ca4d4ed94afaa8561f2723292fdd31b2406e6"
+    },
+    {
+      "path": "tests/insureOnboardingNativeOAuth.test.mjs",
+      "bytes": 2377,
+      "sha256": "ea2646558099a22ae1bce078768e9c86374d892efe993148b5fbafe9d6d9c210"
+    },
+    {
+      "path": "tests/insureOnboardingNavigationUnblocked.test.mjs",
+      "bytes": 2279,
+      "sha256": "be7424f9fb93185b7bf25af67cae00ab1aba298dbe795d2ab535bf1712201276"
+    },
+    {
+      "path": "tests/insureOnboardingOAuthGatewayHttp.test.mjs",
+      "bytes": 6060,
+      "sha256": "3c7df2e5ea0d7ab0c5cc809fb8ecf36df38207b2ef4ed4b51351f9b2bc9cdc88"
+    },
+    {
+      "path": "tests/insureOwnerSeatRecovery.test.mjs",
+      "bytes": 14635,
+      "sha256": "fb316fa78dd5633515e2b8c6d4c585791154eb138a6d15a1100dfd344e8254c6"
+    },
+    {
+      "path": "tests/insurePlatformAdminIsolation.test.mjs",
+      "bytes": 5833,
+      "sha256": "d2b60c50a46bd6eb28864fd5caf13dc20e7af75778f7548bebf3d400257a3e12"
+    },
+    {
+      "path": "tests/insureiqNativeGoogleOAuthSafety.test.mjs",
+      "bytes": 1882,
+      "sha256": "4820c22c9dda3d60099b9bda51804541dc5663a6461f0e9e59d1502cfb2d2a6a"
+    },
+    {
+      "path": "tests/integrationReadiness.test.mjs",
+      "bytes": 1628,
+      "sha256": "4b809d2d7bb4dab5df9ae2adc9e94ddc34ade49caa90a5e0faa0cc856ddb8219"
+    },
+    {
+      "path": "tests/leadCsv.test.mjs",
+      "bytes": 571,
+      "sha256": "bd20fa556d5302b9013dcb1bf7281c96e1ee1452e4cfc1ba663970c41439ed83"
+    },
+    {
+      "path": "tests/leadOperations.test.mjs",
+      "bytes": 1935,
+      "sha256": "c8c775e92c17d6763e3850cadff8f159fe47df631c6c0d4b8ca0887b32ba0b75"
+    },
+    {
+      "path": "tests/rosieInsureLivePolicy.test.mjs",
+      "bytes": 896,
+      "sha256": "cc565111d946a404a095312c14090f19c10da1b6a95b8df8663fc7b9fb64205c"
+    },
+    {
+      "path": "tests/rosieUiAdoption.test.mjs",
+      "bytes": 2664,
+      "sha256": "b011151ef16fd0ea90a44ace41f58546da54fabcd98b049ced5527802b8ed182"
+    },
+    {
+      "path": "tests/stripe-reconciliation-preview.test.mjs",
+      "bytes": 1458,
+      "sha256": "12d17a81927317b97022bfcc4f2d5fd8dc7a67756c86ad11b8f356546eb9b205"
+    },
+    {
+      "path": "tests/stripe-webhook-safety.test.mjs",
+      "bytes": 1828,
+      "sha256": "b409a5c3ed12c7a4ae0065d329dfb1999e02312c41192fd8c4eba3bf5ef29243"
+    },
+    {
+      "path": "vite.config.js",
+      "bytes": 617,
+      "sha256": "d92e1eb3037080aa2a643aa3e7fd23b26ba946db9b78ce17e31e2dfc0bb1a586"
+    }
+  ],
+  "archive": "insureiq-original-a770a49.zip",
+  "archive_sha256": "f9edae2c5674344af4d83660ebb2d0b1b8450bfd935fef76cda0fcc52c07fe4c",
+  "archive_bytes": 826253,
+  "excludes": [
+    "environment credentials",
+    "customer records",
+    ".git history",
+    ".agents skill bundles"
+  ]
+}
