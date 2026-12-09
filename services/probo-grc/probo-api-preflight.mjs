@@ -24,7 +24,7 @@ async function readBoundedResponse(response) {
 }
 export async function checkProboIdentity({origin,bearerToken,expectedOrgId,send=fetch,timeoutMs=8000}) {
  if(typeof origin!=='string'||typeof bearerToken!=='string'||bearerToken.length<24||
-    !ID.test(expectedOrgId)) throw Error('missing_probo_auth_configuration');
+    typeof expectedOrgId!=='string'||!ID.test(expectedOrgId)) throw Error('missing_probo_auth_configuration');
  if(typeof send!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>30000)
    throw Error('invalid_probo_preflight_options');
  let u;try {u=new URL(origin);}catch {throw Error('invalid_probo_origin');}
@@ -40,16 +40,21 @@ export async function checkProboIdentity({origin,bearerToken,expectedOrgId,send=
    if(response.status!==200)throw Error('probo_api_not_authorized_or_unavailable');
    const raw=await readBoundedResponse(response);
    let data;try {data=JSON.parse(raw);}catch {throw Error('invalid_probo_api_response');}
-   if(!data||!data.data||Array.isArray(data.errors)&&data.errors.length>0)
+   if(!data||!data.data||typeof data.data!=='object'||Array.isArray(data.data)||
+      ('errors' in data&&(!Array.isArray(data.errors)||data.errors.length>0)))
      throw Error('probo_graphql_rejected');
    return data.data;
  };
  const identity=await request('query RosieCoreViewer { viewer { id } }');
- if(!identity.viewer||typeof identity.viewer.id!=='string')throw Error('probo_viewer_unverified');
+ if(!identity.viewer||typeof identity.viewer.id!=='string'||identity.viewer.id.trim().length===0)throw Error('probo_viewer_unverified');
  const organizations=await request('query RosieCoreOrganizations { organizations { nodes { id name } } }');
  if(!organizations.organizations||!Array.isArray(organizations.organizations.nodes))
    throw Error('probo_org_list_unverified');
- const match=organizations.organizations.nodes.find(o=>o.id===expectedOrgId);
- if(!match)throw Error('probo_expected_org_not_granted');
+ const nodes=organizations.organizations.nodes;
+ if(nodes.some(o=>!o||typeof o!=='object'||typeof o.id!=='string'||o.id.trim().length===0))
+   throw Error('probo_org_list_unverified');
+ const matches=nodes.filter(o=>o.id===expectedOrgId);
+ if(matches.length!==1)throw Error('probo_expected_org_not_granted');
+ const match=matches[0];
  return Object.freeze({authenticated:true,viewerId:identity.viewer.id,expectedOrgId:match.id});
 }

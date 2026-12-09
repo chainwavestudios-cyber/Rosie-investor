@@ -46,3 +46,19 @@ test('preflight supplies bounded abort signal to the fetch implementation',async
  }}),{name:'TimeoutError'});
  await assert.rejects(checkProboIdentity({...cfg,timeoutMs:0}),/invalid_probo_preflight_options/);
 });
+
+test('coercible expected organization is rejected before token transmission',async()=>{
+ let calls=0;
+ await assert.rejects(checkProboIdentity({...cfg,expectedOrgId:{toString:()=>expectedOrgId},send:async()=>{calls++;return response({});}}),/missing_probo_auth_configuration/);
+ assert.equal(calls,0);
+});
+test('blank viewer and malformed GraphQL errors cannot prove authentication',async()=>{
+ await assert.rejects(checkProboIdentity({...cfg,send:async()=>response({viewer:{id:' '}})}),/probo_viewer_unverified/);
+ await assert.rejects(checkProboIdentity({...cfg,send:async()=>new Response(JSON.stringify({data:{viewer:{id:'user-000001'}},errors:{message:'Forbidden'}}))}),/probo_graphql_rejected/);
+});
+test('malformed organization nodes and duplicate exact IDs cannot prove access',async()=>{
+ for(const nodes of [[null,{id:expectedOrgId}],[{id:expectedOrgId},{id:expectedOrgId}]]) {
+  await assert.rejects(checkProboIdentity({...cfg,send:async(url,opts)=>JSON.parse(opts.body).query.includes('Viewer')?
+   response({viewer:{id:'user-000001'}}):response({organizations:{nodes}})}),/probo_(org_list_unverified|expected_org_not_granted)/);
+ }
+});

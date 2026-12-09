@@ -10,11 +10,19 @@ The isolated branch adds a **transport-neutral** HMAC authorization gateway, plu
 - `sql/001_evidence_gateway.sql`: proposed schema, **not executed** on Neon.
 
 ## Live integration still required
-1. Securely onboard `compliance@rosieai.tech` via supported Probo first-owner process and verified SMTP. Never expose signup publicly.
+1. Follow the existing-organization hold and enrollment sequence in ADMIN_ONBOARDING.md. The designated tenant already exists; never create a second organization or expose signup publicly.
 2. Provision an isolated least-privilege Postgres role and approved new staging bridge database/schema; apply reviewed SQL migration.
 3. Build/host a TLS-only authenticated bridge endpoint, with strict request method, size, rate and source limits. Load secret keys only via a secret manager and reject startup if missing. Never log payloads or secrets.
 4. Provision real Core outbound sender and service-to-service identity; verify Probo's real GRC API auth and controlled evidence import. No direct writes into Probo-managed tables.
-5. Add a **separate signed ACK** with receipt identity/status/digest and durable Core inbox acknowledgment; provide retry/dead-letter and independent evidence. Current gateway response is not signed.
+5. The candidate signs and verifies a **bridge persistence ACK**; it does not prove Probo application ingestion. A durable Core outbox, retry/dead-letter, supported application ingestion/readback, and separate signed ingestion receipt remain required.
 6. Run two-tenant negative probes, invalid-signature/replay test, live Probo create/read evidence, object storage roundtrip, backup restore and telemetry acceptance. Independent release only.
 
 No customer evidence, production mutation, certification claim or status promotion before all live checks pass.
+
+## Application ingestion contract — unresolved mapping and replay gate (2026-12-09)
+
+Public vendor references: https://www.probo.com/docs/developers/api-overview and https://www.probo.com/docs/developers/api/mcp/tools/catalog/internal-controls-tasks-and-evidence. These describe current public interfaces and internal-control evidence listing; they do not establish the exact deployed schema or an idempotent evidence-create operation in v0.340.0. Do not invent a mutation or assume that an MCP list/delete tool supports creation.
+
+The bridge accepts Core/BOB source control codes (CORE-SEC-xxx, BOB-SEC-xxx), while the existing Probo program uses RC-01 through RC-13. A reviewed versioned mapping from source app/control and authorized organization to the **actual Probo application resource identifiers** is required. A raw database identifier must not be assumed to equal an API ID. Deny unmapped, ambiguous, wrong-organization or stale mappings; never create new controls automatically. Use the authorized API to read back the existing control/task scope.
+
+For one explicitly authorized synthetic pilot, require durable event identity, source digest and mapped control/task identity, a supported application operation and an independent application readback of the same content/linkage. If the write response is lost, reconcile using a vendor-supported idempotency key or uniquely verified readback before retry; if uniqueness cannot be established, hold for operator reconciliation rather than blindly repeat a non-idempotent write. Sign the distinct ingestion receipt only after readback, never on the bridge ACK alone. Do not change control/task states or existing evidence as a side effect. The actual operation, deployed schema, scoped consent and receipt signer remain unverified.
