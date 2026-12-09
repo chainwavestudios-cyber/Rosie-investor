@@ -35,10 +35,16 @@ export function postgresEvidenceAdapter(pool) {
         if(insert.rowCount===1) result={status:'accepted',receiptId};
         else {
           const prior=await client.query(
-            'SELECT receipt_id, envelope_digest FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1 FOR UPDATE',
+            'SELECT receipt_id, envelope_digest, source_node, target_probo_org FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1 FOR UPDATE',
             [dedupeKey]
           );
-          if(prior.rowCount!==1 || prior.rows[0].envelope_digest.trim() !== envelopeDigest) throw Error('conflicting_duplicate');
+          // A matching payload is not sufficient if the authorized sender or target
+          // differs from the original durable receipt. Never disclose that receipt
+          // across source boundaries, including after configuration changes.
+          if(prior.rowCount!==1 ||
+             prior.rows[0].source_node !== record.source ||
+             prior.rows[0].target_probo_org !== record.proboOrgId ||
+             prior.rows[0].envelope_digest.trim() !== envelopeDigest) throw Error('conflicting_duplicate');
           result={status:'duplicate',receiptId:prior.rows[0].receipt_id};
         }
         await client.query('COMMIT');inTx=false;
