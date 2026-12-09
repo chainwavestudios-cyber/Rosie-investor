@@ -3,22 +3,42 @@
  * No writes to Probo; no OAuth credentials are stored in source.
  */
 const ID=/^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$/;
-export async function checkProboIdentity({origin,bearerToken,expectedOrgId,send=fetch}) {
+const MAX_RESPONSE_BYTES=131072;
+async function readBoundedResponse(response) {
+ const reader=response.body?.getReader();
+ if(!reader) throw Error('invalid_probo_api_response');
+ const chunks=[]; let size=0;
+ try {
+   for (;;) {
+     const {done,value}=await reader.read();
+     if(done) break;
+     size+=value.byteLength;
+     if(size>MAX_RESPONSE_BYTES) throw Error('probo_api_response_too_large');
+     chunks.push(Buffer.from(value));
+   }
+   return Buffer.concat(chunks,size).toString('utf8');
+ } catch(error) {
+   void reader.cancel().catch(()=>{});
+   throw error;
+ } finally { reader.releaseLock(); }
+}
+export async function checkProboIdentity({origin,bearerToken,expectedOrgId,send=fetch,timeoutMs=8000}) {
  if(typeof origin!=='string'||typeof bearerToken!=='string'||bearerToken.length<24||
     !ID.test(expectedOrgId)) throw Error('missing_probo_auth_configuration');
+ if(typeof send!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>30000)
+   throw Error('invalid_probo_preflight_options');
  let u;try {u=new URL(origin);}catch {throw Error('invalid_probo_origin');}
  if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/')
    throw Error('invalid_probo_origin');
  const url=new URL('/api/console/v1/graphql',u);
  const request=async(query,variables={})=>{
    const response=await send(url.toString(),{
-     method:'POST',redirect:'error',headers:{Authorization:'Bearer '+bearerToken,
+     method:'POST',redirect:'error',signal:AbortSignal.timeout(timeoutMs),headers:{Authorization:'Bearer '+bearerToken,
        'Content-Type':'application/json','Accept':'application/json'},
      body:JSON.stringify({query,variables})
    });
    if(response.status!==200)throw Error('probo_api_not_authorized_or_unavailable');
-   const raw=await response.text();
-   if(raw.length>131072)throw Error('probo_api_response_too_large');
+   const raw=await readBoundedResponse(response);
    let data;try {data=JSON.parse(raw);}catch {throw Error('invalid_probo_api_response');}
    if(!data||!data.data||Array.isArray(data.errors)&&data.errors.length>0)
      throw Error('probo_graphql_rejected');
