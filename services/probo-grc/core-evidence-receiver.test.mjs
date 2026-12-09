@@ -55,3 +55,28 @@ test('persistence failure returns 503 without signed success',async()=> {
   assert.equal(resp.status,503);assert.deepEqual(await resp.json(),{error:'storage_unavailable'});
  });
 });
+
+test('coded Postgres and network failures are retryable and sanitized',async()=> {
+ for(const failure of [
+   Object.assign(Error('connection terminated'),{code:'08006'}),
+   Object.assign(Error('deadlock detected'),{code:'40P01'}),
+   Object.assign(Error('invalid_password from database'),{code:'28P01'}),
+   Object.assign(Error('socket timed out'),{code:'ETIMEDOUT'}),
+   null
+ ]) {
+  const cfg=config();cfg.adapter={async commitUnique(){throw failure;}};
+  await withServer(cfg,async base=>{
+   const resp=await fetch(base+'/v1/evidence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(env())});
+   assert.equal(resp.status,503);assert.deepEqual(await resp.json(),{error:'storage_unavailable'});
+  });
+ }
+});
+test('durable replay and conflicting duplicate remain conflicts without ACK',async()=> {
+ for(const error of ['replay_detected','conflicting_duplicate']) {
+  const cfg=config();cfg.adapter={async commitUnique(){throw Error(error);}};
+  await withServer(cfg,async base=>{
+   const resp=await fetch(base+'/v1/evidence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(env())});
+   assert.equal(resp.status,409);assert.deepEqual(await resp.json(),{error:'conflict'});
+  });
+ }
+});
