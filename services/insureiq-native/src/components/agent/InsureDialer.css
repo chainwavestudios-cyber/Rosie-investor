@@ -1,0 +1,22 @@
+.iq-phone-status.ready{color:#68dcaa!important}.iq-call-overlay{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:rgba(6,20,29,.68);backdrop-filter:blur(4px)}
+.iq-incoming-card{width:min(440px,calc(100vw - 28px));padding:30px;border-radius:18px;border:1px solid #448673;background:linear-gradient(125deg,#0b2b30,#132b37);box-shadow:0 30px 100px #0009;color:#fff;text-align:center}
+.iq-incoming-top{display:flex;align-items:center;justify-content:center;gap:12px;color:#91e1c4;font-size:12px;letter-spacing:.15em;font-weight:800}.iq-incoming-card h3{font-size:29px;font-family:Georgia,serif;margin:22px 0 5px}
+.iq-incoming-card p{color:#bcd0d0;font-size:17px}.iq-incoming-card small{display:block;color:#aabcc6;font-size:11px;margin-top:13px;line-height:1.5}.iq-incoming-actions{display:flex;gap:13px;margin:24px 0}
+.iq-incoming-actions button{flex:1;display:flex;justify-content:center;align-items:center;gap:9px;border:0;border-radius:9px;padding:14px;color:white;font-weight:800}.iq-incoming-actions .answer{background:#168d60}.iq-incoming-actions .reject{background:#a13b3b}
+.iq-incoming-link{font-size:12px;color:#cceedd;display:inline-flex;align-items:center;gap:6px;text-decoration:underline}
+.iq-active-call{position:fixed;z-index:9000;right:16px;bottom:16px;display:flex;align-items:center;gap:10px;background:#123329;color:#f3fff6;padding:11px 13px;border-radius:10px;box-shadow:0 12px 44px #0005;font-size:12px}
+.iq-active-call span,.iq-active-call button{display:flex;align-items:center;gap:6px}.iq-active-call button{padding:7px 10px;border:1px solid #719b87;border-radius:6px}.iq-active-call button:last-child{background:#9a3333;border-color:#9a3333}
+.iq-dialer{border:1px solid var(--border);border-radius:10px;padding:18px;background:var(--card);margin-top:10px}
+.iq-dialer-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:17px}.iq-dialer-heading span{font-size:10px;letter-spacing:.13em;color:var(--muted-foreground);font-weight:800}
+.iq-dialer-heading h3{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700}.iq-dialer-heading strong{font-size:10px;padding:7px 9px;border-radius:15px}.iq-dialer-heading .connected{color:#207f60;background:#b5ffe319}.iq-dialer-heading .disconnected{color:#b38952;background:#c7a26816}
+.iq-dialer-inputs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.iq-dialer-inputs label{font-size:11px;color:var(--muted-foreground);display:flex;flex-direction:column;gap:6px}
+.iq-dialer-inputs input,.iq-dialer-inputs select{padding:10px 12px;border:1px solid var(--border);border-radius:7px;background:var(--background);color:var(--foreground);font-size:13px;min-width:0;width:100%}
+.iq-dialer-actions{display:flex;flex-wrap:wrap;gap:8px}.iq-dialer-actions button,.iq-dialer-save{border-radius:7px;padding:10px 13px;border:1px solid var(--border);display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700}
+.iq-dialer-actions button:first-child,.iq-dialer-save{background:#197b60;color:white;border-color:#197b60}
+.iq-dialer-actions button.danger{background:#9f3e40;color:white;border-color:#9f3e40}.iq-dialer button:disabled{opacity:.46;cursor:not-allowed}
+.iq-dialer-notice{padding:10px;background:rgba(214,166,76,.08);border:1px solid rgba(194,151,74,.28);border-radius:6px;color:var(--foreground);font-size:11px;line-height:1.6;margin:10px 0}.iq-dialer-notice a{margin-left:5px;text-decoration:underline}
+.iq-dialpad{display:grid;grid-template-columns:repeat(3,1fr);max-width:260px;gap:5px;margin:12px 0}.iq-dialpad button{padding:10px;border:1px solid var(--border);border-radius:6px;font-weight:700;font-size:15px}
+.iq-dialer-duration{margin:14px 0;font-size:12px;color:#288869}.iq-dialer-subhead{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);font-size:12px;font-weight:800}
+.iq-dialer-subhead button{text-decoration:underline;font-weight:400}.iq-dialer-history{display:grid;grid-template-columns:1fr 1fr;gap:5px;border-bottom:1px solid var(--border);padding:9px 0;font-size:11px}
+.iq-dialer-history span{font-variant-numeric:tabular-nums}.iq-dialer-history small{grid-column:1/-1;color:var(--muted-foreground)}.iq-dialer-muted{font-size:11px;color:var(--muted-foreground);padding:12px 0}
+@media(max-width:650px){.iq-dialer-inputs{grid-template-columns:1fr}.iq-dialer-history{grid-template-columns:1fr}.iq-active-call{left:12px;right:12px;justify-content:center}}

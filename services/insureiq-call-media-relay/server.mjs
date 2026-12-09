@@ -2,6 +2,8 @@ import http from 'node:http';
 import {WebSocketServer,WebSocket} from 'ws';
 import {installDeepgramKeepAlive} from './keepalive.mjs';
 import {notifyCoreDocSync} from './notifyDocSync.mjs';
+import {startNativeHost} from './native-host.mjs';
+const nativeHost=startNativeHost();
 
 const PORT=Number(process.env.PORT||10000);
 const WS_URL=String(process.env.INSUREIQ_RELAY_WSS||'');
@@ -19,7 +21,7 @@ const server=http.createServer((req,res)=>{
  if(req.url==='/health'){
   res.writeHead(READY?200:503,{'Content-Type':'application/json','Cache-Control':'no-store'});
   res.end(JSON.stringify({ok:READY,relay:'insureiq-call-media',configured:READY,active_streams:active.size}));
- }else{res.writeHead(404);res.end('Not found')}
+ }else{nativeHost.handle(req,res)}
 });
 const wss=new WebSocketServer({noServer:true,maxPayload:65536,perMessageDeflate:false});
 const active=new Map();

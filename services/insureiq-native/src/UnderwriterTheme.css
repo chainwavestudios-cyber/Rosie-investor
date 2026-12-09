@@ -1,0 +1,49 @@
+/* UnderWriterIQ dark-mode defaults; borrowed design grammar from Debt Call Coach. */
+:root, .dark {
+  --background: 216 46% 7%;
+  --foreground: 154 27% 94%;
+  --card: 211 40% 12%;
+  --card-foreground: 154 27% 94%;
+  --popover: 211 37% 13%;
+  --popover-foreground: 154 27% 94%;
+  --primary: 39 62% 71%;
+  --primary-foreground: 215 47% 9%;
+  --secondary: 203 30% 17%;
+  --secondary-foreground: 152 25% 87%;
+  --muted: 207 29% 17%;
+  --muted-foreground: 182 13% 66%;
+  --accent: 165 34% 20%;
+  --accent-foreground: 150 28% 92%;
+  --destructive: 4 65% 57%;
+  --destructive-foreground: 0 0% 100%;
+  --border: 169 16% 27%;
+  --input: 169 17% 28%;
+  --ring: 39 62% 71%;
+  --chart-1: 160 45% 54%;
+  --chart-2: 39 64% 63%;
+  --chart-3: 204 66% 69%;
+  --chart-4: 278 42% 73%;
+  --chart-5: 12 59% 68%;
+  --signal: 37 73% 62%;
+  --signal-foreground: 216 46% 7%;
+  --success: 157 53% 54%;
+  --success-foreground: 216 46% 7%;
+  --sidebar-background: 216 45% 8%;
+  --sidebar-foreground: 155 21% 89%;
+  --sidebar-primary: 39 60% 72%;
+  --sidebar-primary-foreground: 216 45% 9%;
+  --sidebar-accent: 192 25% 17%;
+  --sidebar-accent-foreground: 155 23% 91%;
+  --sidebar-border: 169 14% 27%;
+  --sidebar-ring: 39 60% 72%;
+  --radius: .6rem;
+  --font-heading: 'Inter', system-ui, sans-serif;
+  --font-display: 'Inter', system-ui, sans-serif;
+}
+html { background:#080f19 }
+body { background:#080f19; font-family:'Inter',system-ui,sans-serif; }
+::selection { background:#275b4f; color:#f6e5bd; }
+::-webkit-scrollbar {width:8px;height:6px}
+::-webkit-scrollbar-thumb {background:#2e575b;border-radius:12px}
+::-webkit-scrollbar-track {background:transparent}
+.display {font-family:'Inter',system-ui,sans-serif;font-weight:700;letter-spacing:-.04em}

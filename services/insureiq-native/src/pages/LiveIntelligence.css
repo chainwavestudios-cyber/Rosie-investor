@@ -1,0 +1,87 @@
+.uwi-live-page{display:flex;flex-direction:column;gap:27px;color:var(--foreground);padding-bottom:32px}
+.uwi-live-page button,.uwi-live-page input,.uwi-live-page select,.uwi-live-page textarea{font:inherit}
+.uwi-live-hero{display:flex;justify-content:space-between;gap:24px;align-items:center;padding:34px 36px;background:linear-gradient(120deg,#0d2933,#132d33 60%,#142126);color:#f6f2e8;border:1px solid #36565d;border-radius:12px}
+.uwi-live-hero h1{font-family:Georgia,serif;font-weight:500;font-size:clamp(30px,4vw,51px);letter-spacing:-.04em;margin:9px 0 12px;line-height:1.03}
+.uwi-live-hero h1 span{color:#d8bc84}.uwi-live-hero p{font-size:13px;max-width:720px;line-height:1.7;color:#b6c9c8}
+.uwi-live-eyebrow{display:flex;gap:8px;align-items:center;letter-spacing:.19em;font-size:10px!important;color:#d6c49c!important;font-weight:750}
+.uwi-live-hero-status{border:1px solid #45666a;border-radius:9px;padding:15px;min-width:177px;text-align:center;display:flex;flex-direction:column;gap:5px}
+.uwi-live-hero-status span{font-size:10px;font-weight:800;letter-spacing:.16em;color:#c6d3ce}.uwi-live-hero-status span.is-active{color:#63e0ae}
+.uwi-live-status-dot{display:inline-block;width:7px;height:7px;border-radius:100%;background:currentColor;margin-right:5px}
+.uwi-live-hero-status strong{font-size:34px;font-weight:550;font-variant-numeric:tabular-nums}
+.uwi-live-hero-status small{font-size:11px;line-height:1.5;color:#bed2cb}
+.uwi-live-section-head{display:flex;justify-content:space-between;gap:15px;align-items:end;margin-bottom:15px}
+.uwi-live-section-head p{font-size:10px;text-transform:uppercase;letter-spacing:.16em;font-weight:700;color:#749989;margin:0 0 5px}
+.uwi-live-section-head h2{font-size:26px;font-family:Georgia,serif;font-weight:500}
+.uwi-live-section-head>span{font-size:11px;display:flex;gap:6px;align-items:center;color:var(--muted-foreground)}
+.uwi-live-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:13px}
+.uwi-live-panel{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:20px;min-width:0}
+.uwi-live-label{display:block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;margin:0 0 10px;color:var(--muted-foreground)}
+.uwi-live-mode{display:flex;gap:8px}
+.uwi-live-mode button{flex:1;display:flex;gap:7px;align-items:center;justify-content:center;border:1px solid var(--border);padding:11px 8px;border-radius:6px;font-size:12px}
+.uwi-live-mode button.selected{background:#123c33;color:#bcebd8;border-color:#367d69}
+.uwi-live-mode button:disabled{opacity:.55;cursor:not-allowed}
+.uwi-live-hint{font-size:11px;line-height:1.6;color:var(--muted-foreground);margin:11px 0}
+.uwi-live-file-picker{margin-top:13px;display:flex;align-items:center;gap:9px;cursor:pointer;border:1px dashed var(--border);padding:13px;color:var(--foreground);border-radius:6px;font-size:12px}
+.uwi-live-file-picker input{display:none}
+.uwi-live-page input:not([type=checkbox]),.uwi-live-page select,.uwi-live-page textarea{background:var(--background);color:var(--foreground);border:1px solid var(--border);padding:10px;border-radius:6px;min-width:0;width:100%;font-size:12px}
+.uwi-live-page textarea{resize:vertical;margin-bottom:13px}
+.uwi-live-inline{display:flex;gap:8px}.uwi-live-inline select:first-child{width:40%}
+.uwi-live-switch{display:flex;align-items:flex-start;gap:11px;margin-top:14px;cursor:pointer}
+.uwi-live-switch input{accent-color:#159568;margin-top:4px;width:17px;height:17px;flex-shrink:0}
+.uwi-live-switch strong{display:block;font-size:13px;margin-bottom:4px}.uwi-live-switch small{display:block;font-size:11px;line-height:1.5;color:var(--muted-foreground)}
+.uwi-live-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:13px}
+.uwi-live-actions button,.uwi-live-secondary,.uwi-live-primary,.uwi-live-stop{border-radius:6px;display:inline-flex;align-items:center;gap:7px;justify-content:center;padding:10px 12px;font-size:11px;font-weight:750;border:1px solid var(--border)}
+.uwi-live-primary{color:#fff;background:#157b5d;border-color:#157b5d!important;flex:1}
+.uwi-live-stop{color:#fff;background:#a6403b;border-color:#a6403b!important;flex:1}
+.uwi-live-secondary{background:var(--card)}.uwi-live-page button:disabled{opacity:.45;cursor:not-allowed}
+.uwi-live-warning,.uwi-live-notice{display:flex;gap:12px;align-items:start;padding:13px 16px;border-radius:7px;border:1px solid #b78e51;background:rgba(181,139,59,.07);font-size:12px;line-height:1.5}
+.uwi-live-warning strong{font-size:13px}.uwi-live-warning p{margin-top:3px}.uwi-live-notice{border-color:var(--border);background:var(--card);justify-content:space-between}.uwi-live-notice button{font-size:18px}
+.uwi-live-summary{font-size:12px;color:var(--muted-foreground);line-height:1.7;margin-bottom:15px;max-width:800px}
+.uwi-live-demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.uwi-live-source-list{max-height:200px;overflow:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.uwi-live-source-list button{width:100%;display:flex;gap:8px;align-items:center;text-align:left;border:1px solid var(--border);border-radius:5px;padding:9px;font-size:12px}
+.uwi-live-source-list button.chosen{border-color:#2e8e68;background:rgba(30,135,95,.09)}
+.uwi-live-source-list button span{flex:1}.uwi-live-source-list small{color:var(--muted-foreground);font-size:10px}
+.uwi-live-source-list>p{font-size:12px;color:var(--muted-foreground);padding:12px}
+.uwi-live-monitor-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.uwi-live-monitor{border:1px solid var(--border);border-radius:9px;background:var(--card);padding:16px;min-width:0}
+.uwi-live-monitor-header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.uwi-live-monitor-header strong{display:flex;align-items:center;gap:8px;font-size:13px}
+.uwi-live-monitor-header span{font-size:10px;color:var(--muted-foreground)}
+.uwi-live-transcript,.uwi-live-signal-feed{height:370px;overflow:auto;padding:14px 0}
+.uwi-live-transcript-line{display:flex;gap:15px;border-bottom:1px solid var(--border);padding:11px 2px}
+.uwi-live-transcript-line time{font-size:10px;font-variant-numeric:tabular-nums;color:#569577;min-width:38px}
+.uwi-live-transcript-line small{display:block;font-size:10px;font-weight:750;color:var(--muted-foreground)}
+.uwi-live-transcript-line p{font-size:13px;line-height:1.55;margin-top:3px}
+.uwi-live-transcript-line.interim{opacity:.55}.uwi-live-empty{font-size:12px;color:var(--muted-foreground);padding:28px 14px;line-height:1.7}
+.uwi-live-signal{border:1px solid var(--border);border-radius:7px;margin-bottom:10px;overflow:hidden}
+.uwi-live-signal header{display:flex;justify-content:space-between;padding:9px 12px;background:rgba(39,109,89,.09);font-size:11px;font-weight:750}
+.uwi-live-signal header small{font-size:10px;color:var(--muted-foreground)}
+.uwi-live-signal-line{border-top:1px solid var(--border);padding:11px 12px}
+.uwi-live-signal-line strong{font-size:12px}.uwi-live-signal-line p{font-size:12px;line-height:1.5;margin-top:6px}
+.uwi-live-signal-line small{font-size:10px;color:var(--muted-foreground);display:block;margin-top:6px}
+.uwi-live-signal-line.warning{border-left:3px solid #d49d4a}
+.uwi-live-suggestions{padding:18px;border:1px solid var(--border);margin-top:16px;border-radius:8px}
+.uwi-live-suggestions h3{display:flex;gap:9px;align-items:center;font-size:15px;margin-bottom:13px;font-weight:750}
+.uwi-live-suggestion{padding:11px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:14px}
+.uwi-live-suggestion strong{font-size:12px}.uwi-live-suggestion p{font-size:11px;color:var(--muted-foreground);margin-top:5px}
+.uwi-live-suggestion small{font-size:10px;color:#579981}.uwi-live-suggestion .uwi-live-actions{margin:0;flex-shrink:0}
+.uwi-live-history-layout{display:grid;grid-template-columns:260px 1fr;gap:14px;min-height:330px}
+.uwi-live-history-list,.uwi-live-report{border:1px solid var(--border);border-radius:8px;background:var(--card);padding:13px}
+.uwi-live-history-list{display:flex;flex-direction:column;gap:6px;max-height:440px;overflow:auto}
+.uwi-live-history-list button{display:flex;flex-direction:column;gap:5px;text-align:left;padding:12px;border:1px solid var(--border);border-radius:6px}
+.uwi-live-history-list button.selected{border-color:#218566;background:rgba(48,124,94,.12)}
+.uwi-live-history-list strong{font-size:12px}.uwi-live-history-list span{font-size:10px;color:var(--muted-foreground)}
+.uwi-live-report-header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px}
+.uwi-live-report-header h3{font-family:Georgia,serif;font-size:21px}.uwi-live-report-header .uwi-live-actions{margin:0}
+.uwi-live-report-body{padding:15px 2px;font-size:12px;line-height:1.7}
+.uwi-live-report-body h4{font-size:12px;text-transform:capitalize;margin:16px 0 6px;font-weight:800}
+.uwi-live-report-list ul{padding-left:17px;list-style:disc}.uwi-live-report-list li{margin:4px 0}
+.uwi-live-score-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.uwi-live-score-row div{flex:1;min-width:100px;padding:12px;background:var(--background);border:1px solid var(--border);border-radius:6px}
+.uwi-live-score-row small{display:block;color:var(--muted-foreground);font-size:10px}.uwi-live-score-row strong{font-size:22px}
+.uwi-live-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.uwi-live-metrics div{display:flex;justify-content:space-between;gap:8px;border:1px solid var(--border);padding:8px;border-radius:4px}
+.uwi-live-metrics span{text-transform:capitalize}.uwi-live-metrics strong{font-variant-numeric:tabular-nums}
+@media(max-width:1050px){.uwi-live-grid{grid-template-columns:1fr 1fr}.uwi-live-grid .uwi-live-panel:last-child{grid-column:span 2}}
+@media(max-width:720px){.uwi-live-hero{padding:23px;align-items:start;flex-direction:column}.uwi-live-hero-status{width:100%}.uwi-live-grid,.uwi-live-demo-grid,.uwi-live-monitor-grid,.uwi-live-history-layout{grid-template-columns:1fr}.uwi-live-grid .uwi-live-panel:last-child{grid-column:auto}.uwi-live-metrics{grid-template-columns:1fr 1fr}.uwi-live-section-head{align-items:start;flex-direction:column}}

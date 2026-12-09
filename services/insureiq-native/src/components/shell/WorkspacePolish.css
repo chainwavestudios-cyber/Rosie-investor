@@ -1,0 +1,23 @@
+/* Consistent premium treatment for UnderWriterIQ pages outside the dashboard. */
+.uwi-shell .rise{min-width:0}
+.uwi-shell .rise>header{padding:17px 20px;border:1px solid rgba(133,181,165,.20);border-radius:11px;background:linear-gradient(110deg,#142a35,#0f202c);box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.uwi-shell .rise>header h1.display{font-size:clamp(27px,3vw,38px)!important;line-height:1.1!important;color:#f1efe4}
+.uwi-shell .rise>header p:not(.eyebrow){color:#9fb8b3}
+.uwi-shell .rise>header .eyebrow{color:#e1c087}
+.uwi-shell .rise>header button{border-radius:7px}
+.uwi-shell .scroll-quiet>div{padding:11px;border:1px solid rgba(149,187,174,.19);border-radius:10px;background:linear-gradient(165deg,#112a32,#0c1c2b);min-height:240px}
+.uwi-shell .scroll-quiet>div>div:first-child{padding:3px 3px 12px;border-bottom:1px solid rgba(154,186,177,.2)}
+.uwi-shell .scroll-quiet>div>div:first-child span:first-child{font-weight:840;color:#dac289;letter-spacing:1px}
+.uwi-shell .scroll-quiet>div>div:nth-child(2)>div>.bg-card{border-radius:9px;padding:12px;background:linear-gradient(125deg,#1b3b40,#142833)!important;border-color:rgba(145,192,171,.23)!important}
+.uwi-shell .scroll-quiet>div>div:nth-child(2)>div>.bg-card:hover{border-color:#c9ac73!important;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+.uwi-shell .scroll-quiet .text-foreground{color:#e7eee6}
+.uwi-shell .scroll-quiet button{cursor:pointer}
+.uwi-shell input:not([type=checkbox]),.uwi-shell textarea,.uwi-shell select{border-color:rgba(131,179,164,.31);background-color:#102532;color:#e6eee8}
+.uwi-shell input::placeholder,.uwi-shell textarea::placeholder{color:#6d9294}
+.uwi-shell input:focus-visible,.uwi-shell textarea:focus-visible,.uwi-shell select:focus-visible{border-color:#d9b878!important;outline:none;box-shadow:0 0 0 2px rgba(217,184,120,.12)}
+.uwi-shell .rise .border-dashed{border-radius:10px}
+.uwi-shell .rise .bg-card{border-radius:9px}
+.uwi-shell .rise .bg-card .display{color:#f1e6cd}
+.uwi-shell .rise .text-signal{color:#e5c17f}
+.uwi-shell .rise .text-muted-foreground{color:#98afb0}
+@media(max-width:640px){.uwi-shell .rise>header{padding:14px}.uwi-shell .scroll-quiet>div{min-height:180px}}

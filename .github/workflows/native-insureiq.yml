@@ -1,0 +1,28 @@
+name: Native InsureIQ
+on:
+  pull_request:
+    branches: [insureiq-call-media-relay]
+    paths: ['services/insureiq-native/**', 'services/insureiq-call-media-relay/**', '.github/workflows/native-insureiq.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: services/insureiq-native
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --include=dev --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm install --omit=dev --no-audit --no-fund
+        working-directory: services/insureiq-call-media-relay
+      - run: node --test keepalive.test.mjs negative.test.mjs native-host.test.mjs
+        working-directory: services/insureiq-call-media-relay

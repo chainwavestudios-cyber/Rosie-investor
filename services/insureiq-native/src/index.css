@@ -1,0 +1,149 @@
+@import './fonts.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 27% 96%;
+    --foreground: 24 10% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 24 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 24 10% 10%;
+    --primary: 24 12% 12%;
+    --primary-foreground: 40 27% 96%;
+    --secondary: 36 20% 92%;
+    --secondary-foreground: 24 10% 12%;
+    --muted: 36 18% 93%;
+    --muted-foreground: 26 7% 42%;
+    --accent: 34 24% 90%;
+    --accent-foreground: 24 10% 12%;
+    --destructive: 0 62% 44%;
+    --destructive-foreground: 40 27% 96%;
+    --border: 32 14% 87%;
+    --input: 32 14% 87%;
+    --ring: 24 12% 12%;
+    --chart-1: 8 62% 42%;
+    --chart-2: 96 18% 36%;
+    --chart-3: 32 42% 52%;
+    --chart-4: 210 18% 40%;
+    --chart-5: 340 26% 46%;
+    --signal: 8 62% 42%;
+    --signal-foreground: 40 27% 96%;
+    --success: 96 20% 33%;
+    --success-foreground: 40 27% 96%;
+    --radius: 0.25rem;
+    --font-heading: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sidebar-background: 24 11% 10%;
+    --sidebar-foreground: 40 22% 92%;
+    --sidebar-primary: 40 27% 96%;
+    --sidebar-primary-foreground: 24 11% 10%;
+    --sidebar-accent: 24 8% 17%;
+    --sidebar-accent-foreground: 40 22% 92%;
+    --sidebar-border: 24 8% 20%;
+    --sidebar-ring: 40 22% 80%;
+  }
+
+  .dark {
+    --background: 24 10% 8%;
+    --foreground: 40 22% 94%;
+    --card: 24 9% 11%;
+    --card-foreground: 40 22% 94%;
+    --popover: 24 9% 11%;
+    --popover-foreground: 40 22% 94%;
+    --primary: 40 27% 94%;
+    --primary-foreground: 24 10% 8%;
+    --secondary: 24 7% 17%;
+    --secondary-foreground: 40 22% 94%;
+    --muted: 24 7% 17%;
+    --muted-foreground: 36 8% 64%;
+    --accent: 24 7% 18%;
+    --accent-foreground: 40 22% 94%;
+    --destructive: 0 55% 45%;
+    --destructive-foreground: 40 22% 94%;
+    --border: 24 7% 21%;
+    --input: 24 7% 21%;
+    --ring: 40 22% 80%;
+    --signal: 10 58% 50%;
+    --signal-foreground: 24 10% 8%;
+    --success: 96 18% 48%;
+    --success-foreground: 24 10% 8%;
+    --sidebar-background: 24 10% 6%;
+    --sidebar-foreground: 40 22% 92%;
+    --sidebar-primary: 40 27% 96%;
+    --sidebar-primary-foreground: 24 11% 10%;
+    --sidebar-accent: 24 8% 14%;
+    --sidebar-accent-foreground: 40 22% 92%;
+    --sidebar-border: 24 8% 16%;
+    --sidebar-ring: 40 22% 70%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-body antialiased;
+  }
+
+  ::selection {
+    @apply bg-foreground text-background;
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-[10px] uppercase tracking-[0.22em] text-muted-foreground;
+  }
+
+  .rule-label {
+    @apply flex items-center gap-3 eyebrow;
+  }
+
+  .rule-label::after {
+    content: '';
+    @apply h-px flex-1 bg-border;
+  }
+
+  .surface {
+    @apply rounded-sm border border-border bg-card;
+  }
+
+  .display {
+    @apply font-display tracking-[-0.01em];
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rise {
+  animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.scroll-quiet::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+.scroll-quiet::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 999px;
+}
+.scroll-quiet::-webkit-scrollbar-track {
+  background: transparent;
+}
