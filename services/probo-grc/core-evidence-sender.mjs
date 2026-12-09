@@ -4,6 +4,25 @@
 import { randomUUID } from 'node:crypto';
 import { makeSignedEnvelope } from './core-evidence-gateway.mjs';
 import { verifyBridgeAck } from './core-evidence-ack.mjs';
+const MAX_ACK_BYTES=8192;
+async function readBoundedAck(response) {
+ const reader=response.body?.getReader();
+ if(!reader) throw Error('malformed_ack');
+ const chunks=[]; let size=0;
+ try {
+   for (;;) {
+     const {done,value}=await reader.read();
+     if(done) break;
+     size+=value.byteLength;
+     if(size>MAX_ACK_BYTES) throw Error('ack_too_large');
+     chunks.push(Buffer.from(value));
+   }
+   return Buffer.concat(chunks,size).toString('utf8');
+ } catch(error) {
+   void reader.cancel().catch(()=>{});
+   throw error;
+ } finally { reader.releaseLock(); }
+}
 export async function deliverEvidenceOnce({
   event,endpoint,source,key,ackKey,send=fetch,now=Date.now(),timeoutMs=8000
 }) {
@@ -19,9 +38,7 @@ export async function deliverEvidenceOnce({
    const response=await send(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
       body:JSON.stringify(envelope),redirect:'error',signal:abort.signal});
    if(!response||response.status!==202)throw Error('bridge_delivery_not_accepted');
-   // Response size is capped by API convention; no untrusted Probo content is processed.
-   const text=await response.text();
-   if(text.length>8192)throw Error('ack_too_large');
+   const text=await readBoundedAck(response);
    let ack;try {ack=JSON.parse(text);}catch {throw Error('malformed_ack');}
    return verifyBridgeAck(ack,{key:ackKey,expectedDigest:envelope.digest,
        expectedEventId:event.source_event_id,now:Date.now()});

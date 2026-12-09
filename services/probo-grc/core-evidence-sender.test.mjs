@@ -14,7 +14,7 @@ test('sender accepts verified signed bridge persistence receipt',async()=>{
   const req=JSON.parse(opts.body);assert.equal(req.source,args.source);
   const ack=signBridgeAck({status:'accepted',receipt_id:'receipt-test00001',event_id:event.source_event_id},
     {key:ackKey,requestDigest:req.digest,timestamp:Date.now()});
-  return {status:202,text:async()=>JSON.stringify(ack)};
+  return new Response(JSON.stringify(ack),{status:202});
  }});
  assert.equal(result.stage,'bridge_persisted');assert.equal(result.status,'accepted');
 });
@@ -23,7 +23,7 @@ test('sender rejects forged ACK',async()=>{
   const req=JSON.parse(opts.body);
   const ack=signBridgeAck({status:'accepted',receipt_id:'receipt-test00001',event_id:event.source_event_id},
     {key:ackKey,requestDigest:req.digest,timestamp:Date.now()});
-  ack.signature='0'.repeat(64);return {status:202,text:async()=>JSON.stringify(ack)};
+  ack.signature='0'.repeat(64);return new Response(JSON.stringify(ack),{status:202});
  }}),/invalid_ack_signature/);
 });
 test('sender rejects non-HTTPS endpoint',async()=>{
@@ -31,4 +31,31 @@ test('sender rejects non-HTTPS endpoint',async()=>{
 });
 test('sender rejects unsuccessful response and redirect',async()=>{
  await assert.rejects(deliverEvidenceOnce({...args,send:async()=>({status:302,text:async()=>''})}),/bridge_delivery_not_accepted/);
+});
+
+test('sender rejects oversized streamed ACK and cancels remaining data',async()=>{
+ let cancelled=false,reads=0;
+ const body=new ReadableStream({
+  pull(controller){reads++;controller.enqueue(new Uint8Array(4097));},
+  cancel(){cancelled=true;}
+ });
+ await assert.rejects(deliverEvidenceOnce({...args,send:async()=>new Response(body,{status:202})}),/ack_too_large/);
+ assert.equal(cancelled,true);assert.ok(reads<=3);
+});
+test('sender measures ACK size in bytes, not decoded characters',async()=>{
+ const raw='é'.repeat(4097);
+ await assert.rejects(deliverEvidenceOnce({...args,send:async()=>new Response(raw,{status:202})}),/ack_too_large/);
+});
+test('sender rejects a missing ACK stream',async()=>{
+ await assert.rejects(deliverEvidenceOnce({...args,send:async()=>new Response(null,{status:202})}),/malformed_ack/);
+});
+test('sender keeps request deadline active while reading ACK body',async()=>{
+ await assert.rejects(deliverEvidenceOnce({...args,timeoutMs:100,send:async(url,opts)=>{
+  const body=new ReadableStream({
+   start(controller){
+    opts.signal.addEventListener('abort',()=>controller.error(opts.signal.reason),{once:true});
+   }
+  });
+  return new Response(body,{status:202});
+ }}),{name:'AbortError'});
 });
