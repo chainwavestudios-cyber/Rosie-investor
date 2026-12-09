@@ -4,7 +4,7 @@ import {checkProboIdentity} from './probo-api-preflight.mjs';
 const token='test-bearer-token-0123456789012345';
 const origin='https://probo-staging.example.test/';
 const expectedOrgId='org-00000001';
-const response=(data,status=200)=>({status,text:async()=>JSON.stringify({data})});
+const response=(data,status=200)=>new Response(JSON.stringify({data}),{status});
 const cfg={origin,bearerToken:token,expectedOrgId};
 test('read-only identity and organization matching succeeds',async()=>{
  const result=await checkProboIdentity({...cfg,send:async(url,opts)=>{
@@ -24,5 +24,25 @@ test('organization missing denies',async()=>{
 });
 test('GraphQL errors and insecure origin denied',async()=>{
  await assert.rejects(checkProboIdentity({...cfg,origin:'http://probo-staging.example.test/'}),/invalid_probo_origin/);
- await assert.rejects(checkProboIdentity({...cfg,send:async()=>({status:200,text:async()=>JSON.stringify({data:{},errors:[{message:'Forbidden'}]})})}),/probo_graphql_rejected/);
+ await assert.rejects(checkProboIdentity({...cfg,send:async()=>new Response(JSON.stringify({data:{},errors:[{message:'Forbidden'}]}),{status:200})}),/probo_graphql_rejected/);
+});
+
+test('oversized streamed response is cancelled before buffering remaining chunks',async()=>{
+ let cancelled=false,reads=0;
+ const body=new ReadableStream({
+  pull(controller){reads++;controller.enqueue(new Uint8Array(65537));},
+  cancel(){cancelled=true;}
+ });
+ await assert.rejects(checkProboIdentity({...cfg,send:async()=>new Response(body)}),/probo_api_response_too_large/);
+ assert.equal(cancelled,true);assert.ok(reads<=3);
+});
+test('preflight supplies bounded abort signal to the fetch implementation',async()=>{
+ await assert.rejects(checkProboIdentity({...cfg,timeoutMs:100,send:async(url,opts)=>{
+  assert.ok(opts.signal instanceof AbortSignal);
+  await new Promise((resolve,reject)=>{
+   const keepAlive=setTimeout(()=>reject(Error('missing_abort')),1000);
+   opts.signal.addEventListener('abort',()=>{clearTimeout(keepAlive);reject(opts.signal.reason);},{once:true});
+  });
+ }}),{name:'TimeoutError'});
+ await assert.rejects(checkProboIdentity({...cfg,timeoutMs:0}),/invalid_probo_preflight_options/);
 });
