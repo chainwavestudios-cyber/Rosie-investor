@@ -1,0 +1,54 @@
+name: Probo append-only audit guard candidate
+on:
+  push:
+    branches: [probo-production-audit-guard-20261209]
+  pull_request:
+    paths:
+      - 'services/probo-grc/audit-append-only-*.sql'
+      - '.github/workflows/probo-audit-guard.yml'
+permissions:
+  contents: read
+jobs:
+  disposable-postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture_owner
+          POSTGRES_PASSWORD: disposable-ci-only
+          POSTGRES_DB: fixture_probo
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U fixture_owner -d fixture_probo"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: fixture_owner
+      PGPASSWORD: disposable-ci-only
+      PGDATABASE: fixture_probo
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install fixture
+        run: psql -X -v ON_ERROR_STOP=1 -f services/probo-grc/audit-append-only-fixture.sql
+      - name: Reject incorrect database
+        run: |
+          if psql -X -v expected_database=wrong_database -v expected_owner=fixture_owner -f services/probo-grc/audit-append-only-candidate.sql; then
+            echo "incorrect target was accepted"
+            exit 1
+          fi
+      - name: Reject incorrect owner
+        run: |
+          if psql -X -v expected_database=fixture_probo -v expected_owner=wrong_owner -f services/probo-grc/audit-append-only-candidate.sql; then
+            echo "incorrect role was accepted"
+            exit 1
+          fi
+      - name: Install and verify candidate twice
+        run: |
+          for pass in 1 2; do
+            psql -X -v expected_database=fixture_probo -v expected_owner=fixture_owner -f services/probo-grc/audit-append-only-candidate.sql
+            psql -X -v ON_ERROR_STOP=1 -f services/probo-grc/audit-append-only-acceptance.sql
+          done
