@@ -84,7 +84,7 @@ test('durable replay and conflicting duplicate remain conflicts without ACK',asy
 test('signed malformed evidence is a permanent invalid request, not a storage outage',async()=>{
  const cfg=config();let calls=0;cfg.adapter={async commitUnique(){calls++;throw Error('should_not_run');}};
  await withServer(cfg,async base=>{
-  for(const mutation of [{control_id:[event.control_id]},{outcome:'unknown'},{source_sha256:'not-a-digest'},{extra:'not-allowed'},{environment:'production'}]) {
+  for(const mutation of [{control_id:[event.control_id]},{control_id:'CORE-SEC-999'},{evidence_kind:'access-review'},{outcome:'unknown'},{source_sha256:'not-a-digest'},{extra:'not-allowed'},{environment:'production'}]) {
    const envelope=makeSignedEnvelope({event:{...event,...mutation},key,source,timestamp:now.getTime(),nonce:'nonce-00000001'});
    const resp=await fetch(base+'/v1/evidence',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope)});
    assert.equal(resp.status,400);assert.deepEqual(await resp.json(),{error:'invalid_request'});
