@@ -5,6 +5,7 @@
 import { createServer } from 'node:http';
 import { acceptSignedEvidence } from './core-evidence-gateway.mjs';
 import { signBridgeAck } from './core-evidence-ack.mjs';
+import { EvidenceValidationError } from './rosie-evidence-v1.mjs';
 
 const maxBytes=12000;
 async function parseLimited(req) {
@@ -39,13 +40,13 @@ export function createEvidenceReceiver(config) {
      return send(202,ack);
    } catch(e) {
      // Never leak authorization internals, signatures, tenant identifiers or event contents.
-     if(e.httpStatus===413) return send(413,{error:'request_too_large'});
-     if(e.httpStatus===400) return send(400,{error:'invalid_request'});
-     if(e.message==='replay_detected'||e.message==='conflicting_duplicate') return send(409,{error:'conflict'});
-     if(e.message==='invalid_storage_receipt') return send(503,{error:'storage_unavailable'});
-     if(e.message==='durable_adapter_required'||e.message==='storage_unavailable') return send(503,{error:'storage_unavailable'});
+     if(e?.httpStatus===413) return send(413,{error:'request_too_large'});
+     if(e instanceof EvidenceValidationError || e?.httpStatus===400) return send(400,{error:'invalid_request'});
+     if(e?.message==='replay_detected'||e?.message==='conflicting_duplicate') return send(409,{error:'conflict'});
+     if(e?.message==='invalid_storage_receipt') return send(503,{error:'storage_unavailable'});
+     if(e?.message==='durable_adapter_required'||e?.message==='storage_unavailable') return send(503,{error:'storage_unavailable'});
      // Database errors must not be misreported as authentication failures.
-     if(!e.code && !/^invalid_|^stale_|^missing_|^untrusted_|^wrong_|^source_|^expired_|^unknown_/.test(e.message||'')) 
+     if(!e?.code && !/^invalid_|^stale_|^missing_|^untrusted_|^wrong_|^source_|^expired_|^unknown_/.test(e?.message||'')) 
        return send(503,{error:'storage_unavailable'});
      return send(401,{error:'unauthorized'});
    }
