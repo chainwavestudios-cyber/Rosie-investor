@@ -43,7 +43,7 @@ export function createEvidenceReceiver(config) {
      if(e.httpStatus===400) return send(400,{error:'invalid_request'});
      if(e.message==='replay_detected'||e.message==='conflicting_duplicate') return send(409,{error:'conflict'});
      if(e.message==='invalid_storage_receipt') return send(503,{error:'storage_unavailable'});
-     if(e.message==='durable_adapter_required') return send(503,{error:'storage_unavailable'});
+     if(e.message==='durable_adapter_required'||e.message==='storage_unavailable') return send(503,{error:'storage_unavailable'});
      // Database errors must not be misreported as authentication failures.
      if(!e.code && !/^invalid_|^stale_|^missing_|^untrusted_|^wrong_|^source_|^expired_|^unknown_/.test(e.message||'')) 
        return send(503,{error:'storage_unavailable'});
