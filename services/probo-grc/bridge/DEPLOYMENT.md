@@ -6,3 +6,5 @@
 - Terminate TLS at trusted ingress. Do not expose the bridge publicly until WAF/IP ingress restrictions, source identities, secrets, logs, and rate controls are accepted.
 - Never deploy by changing the existing `rosie-probo-grc-staging` Render service Dockerfile. Provision a separate service only after credentials and network boundaries are verified.
 - No live Probo evidence sync or Core sender; no release claim until two-way trace and independent checks.
+
+- The bridge DSN accepts no query options except one `sslmode=require` or `sslmode=verify-full`. That option is removed before constructing the pool; explicit certificate and hostname verification stays enabled. Other query options (including TLS overrides, custom certificates, host overrides and pool/session options) fail startup. Configure the reviewed Neon hostname and database/role separately; this check is not a substitute for target reconciliation or independent hosted TLS testing.

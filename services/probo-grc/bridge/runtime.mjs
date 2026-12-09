@@ -3,6 +3,7 @@
  * TLS must terminate at trusted ingress; restrict inbound networking in hosting.
  */
 import { Pool } from 'pg';
+import { bridgeDatabasePoolOptions } from '../bridge-db-config.mjs';
 import { postgresEvidenceAdapter } from '../postgres-evidence-adapter.mjs';
 import { createEvidenceReceiver } from '../core-evidence-receiver.mjs';
 function required(name) {
@@ -24,11 +25,7 @@ const proboOrg=identifier('CORE_BRIDGE_PROBO_ORG');
 const appKey=required('CORE_BRIDGE_SOURCE_APP_KEY');
 if(!['core','bob'].includes(appKey))throw Error('unsupported_app_key');
 const databaseUrl=required('CORE_BRIDGE_DATABASE_URL');
-const parsed=new URL(databaseUrl);
-if(!['postgres:','postgresql:'].includes(parsed.protocol)||parsed.hostname==='localhost')
- throw Error('invalid_database_url');
-const pool=new Pool({connectionString:databaseUrl,ssl:{rejectUnauthorized:true},max:3,
- connectionTimeoutMillis:5000,idleTimeoutMillis:10000,statement_timeout:10000});
+const pool=new Pool(bridgeDatabasePoolOptions(databaseUrl));
 await pool.query('SELECT 1 FROM rosie_grc_bridge.evidence_inbox LIMIT 1');
 const config={adapter:postgresEvidenceAdapter(pool),ackKey,
  sources:{[source]:{enabled:true,key,app_key:appKey,source_org_id:sourceOrg,

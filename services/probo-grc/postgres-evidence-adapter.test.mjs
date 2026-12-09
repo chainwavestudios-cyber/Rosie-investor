@@ -85,3 +85,28 @@ for (const [label,prior] of [
   assert.ok(!p.logs.some(x=>x.sql==='COMMIT'));
  });
 }
+
+test('bridge DSN conventional TLS modes cannot replace certificate verification',async()=>{
+ const {bridgeDatabasePoolOptions}=await import('./bridge-db-config.mjs');
+ const base='postgresql://fixture:fixture%40password@db.example.invalid/bridge';
+ for(const suffix of ['', '?sslmode=require', '?sslmode=verify-full']){
+  const options=bridgeDatabasePoolOptions(base+suffix);
+  assert.equal(options.connectionString,base);
+  assert.deepEqual(options.ssl,{rejectUnauthorized:true});
+  assert.equal(options.statement_timeout,10000);
+  assert.equal(options.max,3);
+ }
+});
+test('bridge DSN rejects TLS downgrade and configuration override parameters',async()=>{
+ const {bridgeDatabasePoolOptions}=await import('./bridge-db-config.mjs');
+ const base='postgresql://fixture:fixture@db.example.invalid/bridge';
+ for(const query of ['sslmode=disable','sslmode=no-verify','sslmode=prefer','ssl=false','sslrootcert=/tmp/test','sslmode=verify-full&sslmode=disable','sslmode=verify-full&uselibpqcompat=true','statement_timeout=0','host=other.example.invalid','options=-c%20statement_timeout%3D0']){
+  assert.throws(()=>bridgeDatabasePoolOptions(base+'?'+query),/unapproved_database_url_options/);
+ }
+});
+test('bridge DSN errors never include credential-bearing input',async()=>{
+ const {bridgeDatabasePoolOptions}=await import('./bridge-db-config.mjs');
+ for(const input of ['not-a-url-secret','https://fixture:secret@example.invalid/db','postgresql://fixture:secret@localhost/db','postgresql://fixture:secret@example.invalid/','postgresql://fixture:secret@example.invalid/db#secret']){
+  assert.throws(()=>bridgeDatabasePoolOptions(input),{message:'invalid_database_url'});
+ }
+});
