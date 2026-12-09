@@ -6,6 +6,7 @@
  */
 import { createHmac, createHash, timingSafeEqual } from 'node:crypto';
 import { assessEvidenceAdmission } from './evidence-admission.mjs';
+import { bridgeStorageKey } from './evidence-key.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{7,127}$/;
 const HEX = /^[a-f0-9]{64}$/;
@@ -60,7 +61,7 @@ export async function acceptSignedEvidence(envelope, config) {
     approvedSourceOrganizations: sourceConfig.approvedSourceOrganizations
   });
   if (!config?.adapter || typeof config.adapter.commitUnique !== 'function') deny('durable_adapter_required');
-  const replayKey = source + ':' + nonce;
+  const replayKey = bridgeStorageKey('replay', [source, nonce]);
   let outcome;
   try {
     outcome = await config.adapter.commitUnique({

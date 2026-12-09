@@ -30,3 +30,6 @@ For one explicitly authorized synthetic pilot, require durable event identity, s
 ### Source catalog admission (draft candidate)
 
 The source validator rejects syntactically valid but unknown control codes and known evidence kinds that do not match the declared source catalog entry. This protects the bridge from accepting misclassified source metadata; it does not authorize a mapping to any RC control. The bridge package must include the same versioned catalog JSON. Changes to the source catalog or evidence-kind semantics require review and exact-candidate tests before release.
+
+### Bridge storage key compatibility (draft)
+Colon is permitted inside signed identifiers. Delimiter-joined tuples can alias distinct source/nonce or organization/app/event tuples. Colon-free tuples retain their existing keys; colon-bearing tuples use distinct domain-prefixed SHA-256 keys over ordered JSON arrays. This changes storage identity, not the signed evidence payload or receipt format. Before any rollout, independently prove the target bridge tables are empty or perform an approved, tested migration/reconciliation of legacy colon-bearing keys; never install over unknown populated stores. No live migration is authorized here.

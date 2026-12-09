@@ -5,6 +5,7 @@
  * signatures and supply authorized, signed claims from an identity verifier.
  */
 import { validateRosieEvidenceV1 } from './rosie-evidence-v1.mjs';
+import { bridgeStorageKey } from './evidence-key.mjs';
 const scope = 'rosie.grc.evidence:write';
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{7,127}$/;
 export function assessEvidenceAdmission(event, auth, opts = {}) {
@@ -26,7 +27,7 @@ export function assessEvidenceAdmission(event, auth, opts = {}) {
   if (!Number.isInteger(auth.expires_at) || auth.expires_at * 1000 <= now) throw Error('expired_identity');
   if (!Number.isInteger(auth.issued_at) || auth.issued_at * 1000 > now + 30000 || auth.issued_at * 1000 < now - 300000) throw Error('stale_identity');
   if (!Array.isArray(opts.approvedSourceOrganizations) || !opts.approvedSourceOrganizations.includes(auth.source_org_id)) throw Error('source_org_not_granted');
-  const dedupeKey = [auth.probo_org_id, validated.app_key, validated.source_event_id].join(':');
+  const dedupeKey = bridgeStorageKey('dedupe', [auth.probo_org_id, validated.app_key, validated.source_event_id]);
   // This is merely a candidate key. An atomic durable unique constraint MUST
   // be implemented by the authorized live transport. We do not mutate state.
   return Object.freeze({event:validated, dedupeKey, approvedProboOrg:auth.probo_org_id});

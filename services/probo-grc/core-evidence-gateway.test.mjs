@@ -69,3 +69,16 @@ test('reject coercible non-string durable receipt id',async()=>{
  const adapter={async commitUnique(){return {status:'accepted',receiptId:['receipt-00000001']};}};
  await assert.rejects(acceptSignedEvidence(make(),cfg(adapter)),/invalid_storage_receipt/);
 });
+
+test('distinct signed source and nonce tuples cannot collide at the replay store',async()=>{
+ const adapter=store(), config=cfg(adapter);
+ const secondSource=source+':segment-001';
+ const secondKey='independent-unit-test-source-key-000000000002';
+ config.sources[secondSource]={...config.sources[source],key:secondKey};
+ const a=makeSignedEnvelope({event,key,source,timestamp:now.getTime(),nonce:'segment-001:nonce-00000001'});
+ const b=makeSignedEnvelope({event:{...event,source_event_id:'source-event-002'},key:secondKey,source:secondSource,timestamp:now.getTime(),nonce:'nonce-00000001'});
+ assert.equal((await acceptSignedEvidence(a,config)).status,'accepted');
+ assert.equal((await acceptSignedEvidence(b,config)).status,'accepted');
+ await assert.rejects(acceptSignedEvidence(a,config),/replay_detected/);
+ await assert.rejects(acceptSignedEvidence(b,config),/replay_detected/);
+});
