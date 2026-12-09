@@ -18,3 +18,16 @@ test('ack expiry and spoofed stage rejected',()=>{
  assert.throws(()=>verifyBridgeAck(make(),{key,expectedDigest:digest,expectedEventId:eventId,now:now+600000}),/stale_ack/);
  assert.throws(()=>verifyBridgeAck({...make(),stage:'probo_ingested'},{key,expectedDigest:digest,expectedEventId:eventId,now}),/invalid_ack_claims/);
 });
+
+test('reject typed ACK tampering even when canonical string and MAC are unchanged',()=>{
+ const ack=make(), options={key,expectedDigest:digest,expectedEventId:eventId,now};
+ for(const field of ['receipt_id','event_id','request_digest','signature']) {
+   assert.throws(()=>verifyBridgeAck({...ack,[field]:[ack[field]]},options),/invalid_ack_claims/);
+ }
+});
+test('signer refuses non-string identifiers and digest',()=>{
+ for(const field of ['receipt_id','event_id']) {
+   assert.throws(()=>signBridgeAck({...result,[field]:[result[field]]},{key,requestDigest:digest,timestamp:now}),/invalid_ack_input/);
+ }
+ assert.throws(()=>signBridgeAck(result,{key,requestDigest:[digest],timestamp:now}),/invalid_ack_input/);
+});

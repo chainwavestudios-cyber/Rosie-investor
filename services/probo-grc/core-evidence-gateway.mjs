@@ -9,6 +9,7 @@ import { assessEvidenceAdmission } from './evidence-admission.mjs';
 
 const ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{7,127}$/;
 const HEX = /^[a-f0-9]{64}$/;
+const validId = value => typeof value === 'string' && ID.test(value);
 function deny(code) { const error = new Error(code); error.code = code; throw error; }
 function hmac(key, payload) { return createHmac('sha256', key).update(payload).digest('hex'); }
 function safeEqualHex(a, b) {
@@ -17,7 +18,7 @@ function safeEqualHex(a, b) {
 }
 export function makeSignedEnvelope({ event, key, source, timestamp, nonce }) {
   if (typeof key !== 'string' || key.length < 32) deny('invalid_signing_key');
-  if (!ID.test(source) || !ID.test(nonce) || !Number.isSafeInteger(timestamp)) deny('invalid_envelope_identity');
+  if (!validId(source) || !validId(nonce) || !Number.isSafeInteger(timestamp)) deny('invalid_envelope_identity');
   const payload = JSON.stringify(event);
   const digest = createHash('sha256').update(payload).digest('hex');
   const message = [ 'rosie.grc.evidence.v1', source, timestamp, nonce, digest ].join('\n');
@@ -36,7 +37,7 @@ export async function acceptSignedEvidence(envelope, config) {
   if (Object.keys(envelope).length !== fields.length || fields.some(k => !(k in envelope))) deny('unknown_envelope_fields');
   const { payload, source, timestamp, nonce, digest, signature } = envelope;
   if (typeof payload !== 'string' || Buffer.byteLength(payload) > 8192) deny('invalid_payload_size');
-  if (!ID.test(source) || !ID.test(nonce) || !Number.isSafeInteger(timestamp)) deny('invalid_identity');
+  if (!validId(source) || !validId(nonce) || !Number.isSafeInteger(timestamp)) deny('invalid_identity');
   const now = config?.now instanceof Date ? config.now.getTime() : Date.now();
   if (Math.abs(now - timestamp) > 300000) deny('stale_or_future_envelope');
   if (!safeEqualHex(digest, createHash('sha256').update(payload).digest('hex'))) deny('invalid_digest');
@@ -75,7 +76,7 @@ export async function acceptSignedEvidence(envelope, config) {
     }
     deny('storage_unavailable');
   }
-  if (!outcome || !['accepted', 'duplicate'].includes(outcome.status) || !ID.test(outcome.receiptId)) deny('invalid_storage_receipt');
+  if (!outcome || !['accepted', 'duplicate'].includes(outcome.status) || !validId(outcome.receiptId)) deny('invalid_storage_receipt');
   // Signed ACK should be issued by deployment-layer receiver using a separate scoped key;
   // this response alone is NOT a cryptographically signed Core acknowledgement.
   return Object.freeze({ status: outcome.status, receipt_id: outcome.receiptId, event_id: event.source_event_id });

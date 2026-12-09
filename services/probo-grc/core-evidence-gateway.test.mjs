@@ -54,3 +54,18 @@ test('tampered metadata and replay with different payload rejected',async()=>{
  await acceptSignedEvidence(make(),cfg(adapter));
  await assert.rejects(acceptSignedEvidence(make('nonce-00000003',changed),cfg(adapter)),/conflicting_duplicate/);
 });
+
+test('reject coercible envelope identities before durable storage',async()=>{
+ const adapter={async commitUnique(){assert.fail('invalid identities must not reach storage');}};
+ for (const field of ['source','nonce']) {
+   const envelope=make();
+   // A one-element array stringifies to the original signed value.
+   await assert.rejects(acceptSignedEvidence({...envelope,[field]:[envelope[field]]},cfg(adapter)),/invalid_identity/);
+ }
+ assert.throws(()=>makeSignedEnvelope({event,key,source:[source],timestamp:now.getTime(),nonce:'nonce-00000001'}),/invalid_envelope_identity/);
+ assert.throws(()=>makeSignedEnvelope({event,key,source,timestamp:now.getTime(),nonce:['nonce-00000001']}),/invalid_envelope_identity/);
+});
+test('reject coercible non-string durable receipt id',async()=>{
+ const adapter={async commitUnique(){return {status:'accepted',receiptId:['receipt-00000001']};}};
+ await assert.rejects(acceptSignedEvidence(make(),cfg(adapter)),/invalid_storage_receipt/);
+});
