@@ -41,3 +41,35 @@ test('invalid input never checks out a connection',async()=>{
  await assert.rejects(postgresEvidenceAdapter(p).commitUnique({...data,envelopeDigest:'x'}),/invalid_envelope_digest/);
  assert.equal(p.logs.length,0);
 });
+
+test('failed rollback discards the pooled session and preserves the original failure',async()=>{
+ const original=Object.assign(Error('insert failed'),{code:'08006'});
+ const commands=[], releases=[];
+ const client={async query(sql){
+  commands.push(sql);
+  if(sql==='BEGIN')return {rowCount:0,rows:[]};
+  if(sql==='ROLLBACK')throw Error('rollback connection lost');
+  throw original;
+ },release(destroy){releases.push(destroy);}};
+ await assert.rejects(postgresEvidenceAdapter({connect:async()=>client}).commitUnique(data),error=>error===original);
+ assert.equal(commands.at(-1),'ROLLBACK');
+ assert.deepEqual(releases,[true]);
+});
+test('failed BEGIN discards the session without returning a receipt',async()=>{
+ const original=Error('begin connection lost'), commands=[], releases=[];
+ const client={async query(sql){commands.push(sql);throw original;},release(destroy){releases.push(destroy);}};
+ await assert.rejects(postgresEvidenceAdapter({connect:async()=>client}).commitUnique(data),error=>error===original);
+ assert.deepEqual(commands,['BEGIN']);
+ assert.deepEqual(releases,[true]);
+});
+test('successful rollback returns a reset client and preserves the original failure',async()=>{
+ const original=Error('insert failed'), commands=[], releases=[];
+ const client={async query(sql){
+  commands.push(sql);
+  if(sql==='BEGIN'||sql==='ROLLBACK')return {rowCount:0,rows:[]};
+  throw original;
+ },release(destroy){releases.push(destroy);}};
+ await assert.rejects(postgresEvidenceAdapter({connect:async()=>client}).commitUnique(data),error=>error===original);
+ assert.equal(commands.at(-1),'ROLLBACK');
+ assert.deepEqual(releases,[false]);
+});

@@ -14,7 +14,7 @@ export function postgresEvidenceAdapter(pool) {
       if(!/^[a-f0-9]{64}$/.test(envelopeDigest)) throw Error('invalid_envelope_digest');
       if(!record || typeof record !== 'object' || typeof record.source !== 'string' || typeof record.proboOrgId !== 'string') throw Error('invalid_record');
       const client=await pool.connect();
-      let inTx=false;
+      let inTx=false, discard=false;
       try {
         await client.query('BEGIN');
         inTx=true;
@@ -44,9 +44,19 @@ export function postgresEvidenceAdapter(pool) {
         await client.query('COMMIT');inTx=false;
         return result;
       } catch(error) {
-        if(inTx) await client.query('ROLLBACK');
+        if(inTx) {
+          try { await client.query('ROLLBACK'); }
+          catch { discard=true; }
+        } else {
+          // A failed BEGIN can leave the session state unknown.
+          discard=true;
+        }
         throw error;
-      } finally { client.release(); }
+      } finally {
+        // node-postgres release(true) destroys the client instead of pooling
+        // a session whose transaction could not be safely reset.
+        client.release(discard);
+      }
     }
   });
 }
