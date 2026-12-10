@@ -59,3 +59,15 @@ test('sender keeps request deadline active while reading ACK body',async()=>{
   return new Response(body,{status:202});
  }}),{name:'AbortError'});
 });
+
+
+test('sender rejects unapproved payload fields before any network request',async()=>{
+ let calls=0;
+ await assert.rejects(deliverEvidenceOnce({...args,event:{...event,private_note:'synthetic-unapproved-marker'},send:async()=>{calls++;throw Error('unexpected_network_call');}}),/unapproved fields/);
+ assert.equal(calls,0);
+});
+test('sender rejects mismatched catalog evidence kinds before any network request',async()=>{
+ let calls=0;
+ await assert.rejects(deliverEvidenceOnce({...args,event:{...event,evidence_kind:'backup-restore-test'},send:async()=>{calls++;throw Error('unexpected_network_call');}}),/invalid evidence kind for source control/);
+ assert.equal(calls,0);
+});

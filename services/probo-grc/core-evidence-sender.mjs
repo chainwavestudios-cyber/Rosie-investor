@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { makeSignedEnvelope } from './core-evidence-gateway.mjs';
 import { verifyBridgeAck } from './core-evidence-ack.mjs';
+import { validateRosieEvidenceV1 } from './rosie-evidence-v1.mjs';
 const MAX_ACK_BYTES=8192;
 async function readBoundedAck(response) {
  const reader=response.body?.getReader();
@@ -31,7 +32,9 @@ export async function deliverEvidenceOnce({
  if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||u.pathname!=='/v1/evidence')
    throw Error('insecure_or_unapproved_endpoint');
  if(typeof send!=='function'||!Number.isInteger(timeoutMs)||timeoutMs<100||timeoutMs>30000)throw Error('invalid_delivery_options');
- const envelope=makeSignedEnvelope({event,source,key,timestamp:now,nonce:randomUUID()});
+ // Enforce the sanitized contract before any network I/O, not only at the receiver.
+ const validated=validateRosieEvidenceV1(event);
+ const envelope=makeSignedEnvelope({event:validated,source,key,timestamp:now,nonce:randomUUID()});
  const abort=new AbortController();
  const timer=setTimeout(()=>abort.abort(),timeoutMs);
  try {
@@ -41,6 +44,6 @@ export async function deliverEvidenceOnce({
    const text=await readBoundedAck(response);
    let ack;try {ack=JSON.parse(text);}catch {throw Error('malformed_ack');}
    return verifyBridgeAck(ack,{key:ackKey,expectedDigest:envelope.digest,
-       expectedEventId:event.source_event_id,now:Date.now()});
+       expectedEventId:validated.source_event_id,now:Date.now()});
  }finally {clearTimeout(timer);}
 }
