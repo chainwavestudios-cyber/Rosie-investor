@@ -47,14 +47,14 @@ export async function checkProboIdentity({origin,bearerToken,expectedOrgId,send=
  };
  const identity=await request('query RosieCoreViewer { viewer { id } }');
  if(!identity.viewer||typeof identity.viewer.id!=='string'||identity.viewer.id.trim().length===0)throw Error('probo_viewer_unverified');
- const organizations=await request('query RosieCoreOrganizations { organizations { nodes { id name } } }');
- if(!organizations.organizations||!Array.isArray(organizations.organizations.nodes))
-   throw Error('probo_org_list_unverified');
- const nodes=organizations.organizations.nodes;
- if(nodes.some(o=>!o||typeof o!=='object'||typeof o.id!=='string'||o.id.trim().length===0))
-   throw Error('probo_org_list_unverified');
- const matches=nodes.filter(o=>o.id===expectedOrgId);
- if(matches.length!==1)throw Error('probo_expected_org_not_granted');
- const match=matches[0];
- return Object.freeze({authenticated:true,viewerId:identity.viewer.id,expectedOrgId:match.id});
+ // Pinned upstream console schema exposes node(id: ID!), not a root
+ // organizations connection. Its Node resolver authorizes OrganizationGet.
+ // The expected ID must come from the approved native migration mapping.
+ // Actual hosted bearer-token access remains an independent release gate.
+ const organization=await request('query RosieCoreOrganization($id: ID!) { node(id: $id) { __typename id } }',{id:expectedOrgId});
+ const node=organization.node;
+ if(!node||typeof node!=='object'||Array.isArray(node)||
+    node.__typename!=='Organization'||node.id!==expectedOrgId)
+   throw Error('probo_expected_org_not_granted');
+ return Object.freeze({authenticated:true,viewerId:identity.viewer.id,expectedOrgId:node.id});
 }
