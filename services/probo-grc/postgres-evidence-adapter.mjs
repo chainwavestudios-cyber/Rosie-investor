@@ -16,7 +16,7 @@ export function postgresEvidenceAdapter(pool) {
       const client=await pool.connect();
       let inTx=false, discard=false;
       try {
-        await client.query('BEGIN');
+        await client.query('BEGIN ISOLATION LEVEL READ COMMITTED');
         inTx=true;
         const replay=await client.query(
           'INSERT INTO rosie_grc_bridge.replay_nonce (replay_key) VALUES ($1) ON CONFLICT DO NOTHING RETURNING replay_key',
@@ -34,8 +34,12 @@ export function postgresEvidenceAdapter(pool) {
         let result;
         if(insert.rowCount===1) result={status:'accepted',receiptId};
         else {
+          // The unique insert waits for a competing insert to commit; at READ
+          // COMMITTED this next statement sees the committed row. Inbox rows
+          // must be append-only for the runtime role. A row lock would require
+          // UPDATE privilege, which the bridge writer must not have.
           const prior=await client.query(
-            'SELECT receipt_id, envelope_digest, source_node, target_probo_org FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1 FOR UPDATE',
+            'SELECT receipt_id, envelope_digest, source_node, target_probo_org FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1',
             [dedupeKey]
           );
           // A matching payload is not sufficient if the authorized sender or target

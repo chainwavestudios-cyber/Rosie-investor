@@ -7,7 +7,7 @@ function pool({failReplay=false,duplicate=false,conflict=false,priorSource=data.
  const logs=[],client={
  async query(sql,params) {
   logs.push({sql,params});
-  if(sql==='BEGIN'||sql==='COMMIT'||sql==='ROLLBACK') return {rowCount:0,rows:[]};
+  if(sql==='BEGIN ISOLATION LEVEL READ COMMITTED'||sql==='COMMIT'||sql==='ROLLBACK') return {rowCount:0,rows:[]};
   if(sql.includes('replay_nonce')) return {rowCount:failReplay?0:1,rows:[]};
   if(sql.includes('INSERT INTO rosie_grc_bridge.evidence_inbox'))return{rowCount:duplicate?0:1,rows:[]};
   if(sql.includes('SELECT receipt_id'))return{rowCount:1,rows:[{receipt_id:'receipt-old-123456',source_node:priorSource,target_probo_org:priorOrg,envelope_digest:conflict?'b'.repeat(64):data.envelopeDigest}]};
@@ -18,12 +18,14 @@ function pool({failReplay=false,duplicate=false,conflict=false,priorSource=data.
 test('accepted receipt commits and releases',async()=>{
  const p=pool();const r=await postgresEvidenceAdapter(p).commitUnique(data);
  assert.equal(r.status,'accepted');assert.match(r.receiptId,/^receipt-/);
- assert.deepEqual(p.logs.map(x=>x.sql).filter(x=>['BEGIN','COMMIT','ROLLBACK','RELEASE'].includes(x)),['BEGIN','COMMIT','RELEASE']);
+ assert.deepEqual(p.logs.map(x=>x.sql).filter(x=>['BEGIN ISOLATION LEVEL READ COMMITTED','COMMIT','ROLLBACK','RELEASE'].includes(x)),['BEGIN ISOLATION LEVEL READ COMMITTED','COMMIT','RELEASE']);
 });
 test('same event new nonce returns durable duplicate receipt',async()=>{
  const p=pool({duplicate:true});
  const r=await postgresEvidenceAdapter(p).commitUnique(data);
  assert.deepEqual(r,{status:'duplicate',receiptId:'receipt-old-123456'});
+ assert.ok(p.logs.some(x=>x.sql.includes('SELECT receipt_id')));
+ assert.ok(p.logs.every(x=>!x.sql.includes('FOR UPDATE')));
 });
 test('nonce replay aborts transaction and releases',async()=>{
  const p=pool({failReplay:true});
@@ -47,7 +49,7 @@ test('failed rollback discards the pooled session and preserves the original fai
  const commands=[], releases=[];
  const client={async query(sql){
   commands.push(sql);
-  if(sql==='BEGIN')return {rowCount:0,rows:[]};
+  if(sql==='BEGIN ISOLATION LEVEL READ COMMITTED')return {rowCount:0,rows:[]};
   if(sql==='ROLLBACK')throw Error('rollback connection lost');
   throw original;
  },release(destroy){releases.push(destroy);}};
@@ -59,14 +61,14 @@ test('failed BEGIN discards the session without returning a receipt',async()=>{
  const original=Error('begin connection lost'), commands=[], releases=[];
  const client={async query(sql){commands.push(sql);throw original;},release(destroy){releases.push(destroy);}};
  await assert.rejects(postgresEvidenceAdapter({connect:async()=>client}).commitUnique(data),error=>error===original);
- assert.deepEqual(commands,['BEGIN']);
+ assert.deepEqual(commands,['BEGIN ISOLATION LEVEL READ COMMITTED']);
  assert.deepEqual(releases,[true]);
 });
 test('successful rollback returns a reset client and preserves the original failure',async()=>{
  const original=Error('insert failed'), commands=[], releases=[];
  const client={async query(sql){
   commands.push(sql);
-  if(sql==='BEGIN'||sql==='ROLLBACK')return {rowCount:0,rows:[]};
+  if(sql==='BEGIN ISOLATION LEVEL READ COMMITTED'||sql==='ROLLBACK')return {rowCount:0,rows:[]};
   throw original;
  },release(destroy){releases.push(destroy);}};
  await assert.rejects(postgresEvidenceAdapter({connect:async()=>client}).commitUnique(data),error=>error===original);
