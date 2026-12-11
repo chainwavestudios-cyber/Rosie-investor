@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { signBridgeAck,verifyBridgeAck } from './core-evidence-ack.mjs';
+import { signBridgeAck,verifyBridgeAck,bridgeRequestDigest } from './core-evidence-ack.mjs';
 const key='ack-unit-test-key-32-bytes-do-not-use-in-production',now=Date.parse('2026-11-18T14:00:00Z');
 const eventId='source-event-00001',digest='a'.repeat(64);
 const result={status:'accepted',receipt_id:'receipt-00000001',event_id:eventId};
@@ -30,4 +30,16 @@ test('signer refuses non-string identifiers and digest',()=>{
    assert.throws(()=>signBridgeAck({...result,[field]:[result[field]]},{key,requestDigest:digest,timestamp:now}),/invalid_ack_input/);
  }
  assert.throws(()=>signBridgeAck(result,{key,requestDigest:[digest],timestamp:now}),/invalid_ack_input/);
+});
+
+test('request digest binds source, nonce, time, payload digest and request signature',()=>{
+ const envelope={source:'source-00000001',nonce:'nonce-000000001',timestamp:now,digest,signature:'c'.repeat(64)};
+ const expected=bridgeRequestDigest(envelope);
+ for(const change of [{source:'source-00000002'},{nonce:'nonce-000000002'},{timestamp:now+1},{digest:'d'.repeat(64)},{signature:'e'.repeat(64)}]){
+   assert.notEqual(bridgeRequestDigest({...envelope,...change}),expected);
+ }
+ assert.throws(()=>bridgeRequestDigest({...envelope,nonce:[envelope.nonce]}),/invalid_ack_request_context/);
+});
+test('legacy ACK contract cannot pass the exact-attempt verifier',()=>{
+ assert.throws(()=>verifyBridgeAck({...make(),contract:'rosie.grc.ack.v1'},{key,expectedDigest:digest,expectedEventId:eventId,now}),/invalid_ack_claims/);
 });

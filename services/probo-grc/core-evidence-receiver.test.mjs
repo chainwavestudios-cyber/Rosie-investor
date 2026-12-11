@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { makeSignedEnvelope } from './core-evidence-gateway.mjs';
 import { createEvidenceReceiver } from './core-evidence-receiver.mjs';
-import { verifyBridgeAck } from './core-evidence-ack.mjs';
+import { verifyBridgeAck, bridgeRequestDigest } from './core-evidence-ack.mjs';
 const key='test-core-source-identity-key-0000000000001';
 const ackKey='test-probo-ack-identity-key-000000000000001';
 const now=new Date('2026-11-18T14:00:00.000Z');
@@ -26,7 +26,7 @@ test('HTTP receipt is signed and bound to request digest',async()=>withServer(co
   headers:{'Content-Type':'application/json'},body:JSON.stringify(envelope)});
  assert.equal(resp.status,202);
  const ack=await resp.json();
- assert.deepEqual(verifyBridgeAck(ack,{key:ackKey,expectedDigest:envelope.digest,
+ assert.deepEqual(verifyBridgeAck(ack,{key:ackKey,expectedDigest:bridgeRequestDigest(envelope),
    expectedEventId:event.source_event_id,now:now.getTime()}),{
    stage:'bridge_persisted',status:'accepted',receipt_id:'receipt-00001',event_id:event.source_event_id});
 }));

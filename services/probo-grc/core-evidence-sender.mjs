@@ -3,7 +3,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { makeSignedEnvelope } from './core-evidence-gateway.mjs';
-import { verifyBridgeAck } from './core-evidence-ack.mjs';
+import { verifyBridgeAck, bridgeRequestDigest } from './core-evidence-ack.mjs';
 import { validateRosieEvidenceV1 } from './rosie-evidence-v1.mjs';
 const MAX_ACK_BYTES=8192;
 async function readBoundedAck(response) {
@@ -43,7 +43,7 @@ export async function deliverEvidenceOnce({
    if(!response||response.status!==202)throw Error('bridge_delivery_not_accepted');
    const text=await readBoundedAck(response);
    let ack;try {ack=JSON.parse(text);}catch {throw Error('malformed_ack');}
-   return verifyBridgeAck(ack,{key:ackKey,expectedDigest:envelope.digest,
+   return verifyBridgeAck(ack,{key:ackKey,expectedDigest:bridgeRequestDigest(envelope),
        expectedEventId:validated.source_event_id,now:Date.now()});
  }finally {clearTimeout(timer);}
 }

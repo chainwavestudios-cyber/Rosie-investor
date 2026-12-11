@@ -40,3 +40,7 @@ The Core single-attempt sender validates the same sanitized source contract and 
 ### Durable source organization binding (draft)
 
 The signed source configuration's organization is persisted alongside the sender node and target organization. Duplicate recovery rejects a source node rebound to another organization, even if the sanitized event and target are identical. The dedupe key remains unchanged to fail closed on a cross-organization collision rather than silently duplicate an event. The new column is mandatory on a fresh bridge schema. Do not apply to a legacy inbox without independently reviewed provenance reconciliation; the SQL refuses a missing/nonmandatory column and the runtime checks the column before listening. No automatic backfill or modification of existing receipts is authorized.
+
+### Exact delivery-attempt ACK binding (draft)
+
+The candidate uses `rosie.grc.ack.v2`: `request_digest` is SHA-256 over the UTF-8 JSON array [domain, source, timestamp, nonce, payload digest, request HMAC] with domain `rosie.grc.ack-request.v2`. It is no longer the payload digest alone. A valid prior ACK for the same evidence payload cannot acknowledge a fresh nonce. Durable duplicate recovery still returns the same receipt ID, but signs a fresh ACK bound to the newly authenticated attempt. Sender and receiver must be commissioned together; v1 ACKs fail closed, no fallback. Use a distinct protected ACK key for each approved bridge/source/tenant binding and rotate it on mapping changes. This is still bridge persistence only, not Probo application ingestion.

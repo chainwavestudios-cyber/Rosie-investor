@@ -4,7 +4,7 @@
  */
 import { createServer } from 'node:http';
 import { acceptSignedEvidence } from './core-evidence-gateway.mjs';
-import { signBridgeAck } from './core-evidence-ack.mjs';
+import { signBridgeAck, bridgeRequestDigest } from './core-evidence-ack.mjs';
 import { EvidenceValidationError } from './rosie-evidence-v1.mjs';
 
 const maxBytes=12000;
@@ -35,7 +35,7 @@ export function createEvidenceReceiver(config) {
    try {
      const env=await parseLimited(req);
      const accepted=await acceptSignedEvidence(env,{sources:config.sources,adapter:config.adapter,now:config.now});
-     const ack=signBridgeAck(accepted,{key:config.ackKey,requestDigest:env.digest,
+     const ack=signBridgeAck(accepted,{key:config.ackKey,requestDigest:bridgeRequestDigest(env),
        timestamp:config.now instanceof Date?config.now.getTime():Date.now()});
      return send(202,ack);
    } catch(e) {

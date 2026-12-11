@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { deliverEvidenceOnce } from './core-evidence-sender.mjs';
-import { signBridgeAck } from './core-evidence-ack.mjs';
+import { signBridgeAck, bridgeRequestDigest } from './core-evidence-ack.mjs';
 const key='source-test-key-of-32bytes-111111111111111';
 const ackKey='ack-test-key-of-32bytes-222222222222222';
 const event={contract:'rosie.grc.evidence.v1',app_key:'core',environment:'staging',
@@ -14,7 +14,7 @@ test('sender accepts verified signed bridge persistence receipt',async()=>{
   const req=JSON.parse(opts.body);assert.equal(req.source,args.source);
   assert.deepEqual(JSON.parse(req.payload),event);
   const ack=signBridgeAck({status:'accepted',receipt_id:'receipt-test00001',event_id:event.source_event_id},
-    {key:ackKey,requestDigest:req.digest,timestamp:Date.now()});
+    {key:ackKey,requestDigest:bridgeRequestDigest(req),timestamp:Date.now()});
   return new Response(JSON.stringify(ack),{status:202});
  }});
  assert.equal(result.stage,'bridge_persisted');assert.equal(result.status,'accepted');
@@ -23,7 +23,7 @@ test('sender rejects forged ACK',async()=>{
  await assert.rejects(deliverEvidenceOnce({...args,send:async(url,opts)=>{
   const req=JSON.parse(opts.body);
   const ack=signBridgeAck({status:'accepted',receipt_id:'receipt-test00001',event_id:event.source_event_id},
-    {key:ackKey,requestDigest:req.digest,timestamp:Date.now()});
+    {key:ackKey,requestDigest:bridgeRequestDigest(req),timestamp:Date.now()});
   ack.signature='0'.repeat(64);return new Response(JSON.stringify(ack),{status:202});
  }}),/invalid_ack_signature/);
 });
@@ -71,4 +71,22 @@ test('sender rejects mismatched catalog evidence kinds before any network reques
  let calls=0;
  await assert.rejects(deliverEvidenceOnce({...args,event:{...event,evidence_kind:'backup-restore-test'},send:async()=>{calls++;throw Error('unexpected_network_call');}}),/invalid evidence kind for source control/);
  assert.equal(calls,0);
+});
+
+test('sender rejects a valid earlier receipt for the same event but a different delivery attempt',async()=>{
+ let previousAck,previousRequest;
+ const send=async(url,opts)=>{
+   const req=JSON.parse(opts.body);
+   if(!previousAck){
+     previousRequest=req;
+     previousAck=signBridgeAck({status:'accepted',receipt_id:'receipt-test00001',event_id:event.source_event_id},
+       {key:ackKey,requestDigest:bridgeRequestDigest(req),timestamp:Date.now()});
+   }else{
+     assert.equal(req.digest,previousRequest.digest);
+     assert.notEqual(req.nonce,previousRequest.nonce);
+   }
+   return new Response(JSON.stringify(previousAck),{status:202});
+ };
+ await deliverEvidenceOnce({...args,send});
+ await assert.rejects(deliverEvidenceOnce({...args,send}),/ack_context_mismatch/);
 });
