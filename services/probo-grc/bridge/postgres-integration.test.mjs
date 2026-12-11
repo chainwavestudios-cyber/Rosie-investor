@@ -33,6 +33,18 @@ test('signed gateway uses real durable uniqueness, rollback and receipt recovery
     const migration=await readFile(new URL('../sql/001_evidence_gateway.sql',import.meta.url),'utf8');
     await admin.query(migration);
     await admin.query(migration); // repeat apply must preserve the same schema
+    // Exercise the legacy guard without permanently changing even the CI fixture.
+    const legacy = await admin.connect();
+    try {
+      await legacy.query('BEGIN');
+      await legacy.query('ALTER TABLE rosie_grc_bridge.evidence_inbox DROP COLUMN source_org_id');
+      await assert.rejects(legacy.query(migration), error =>
+        error.code === 'P0001' && error.message === 'bridge_source_org_migration_required');
+    } finally {
+      try { await legacy.query('ROLLBACK'); } finally { legacy.release(); }
+    }
+    const restored = (await admin.query("select is_nullable, data_type from information_schema.columns where table_schema='rosie_grc_bridge' and table_name='evidence_inbox' and column_name='source_org_id'")).rows;
+    assert.deepEqual(restored,[{is_nullable:'NO',data_type:'text'}]);
     // The migration owner is deliberately separate from the runtime login.
     // All role changes below are confined to this disposable CI fixture.
     await admin.query("CREATE ROLE bridge_runtime_fixture LOGIN PASSWORD 'fixture-only-not-a-secret' NOSUPERUSER NOCREATEROLE NOCREATEDB");
