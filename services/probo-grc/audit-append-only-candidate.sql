@@ -1,5 +1,8 @@
 -- Candidate only: reviewed staging migration, never auto-applied.
--- Run through psql with -v expected_database=... -v expected_owner=...
+-- Required: independently authorized manifest with database, owner, project,
+-- branch and endpoint; verify provider metadata and protected connection before
+-- opening psql. The in-session Neon tuple is a second guard, not authorization.
+-- Disposable CI supplies synthetic GUCs only to exercise the comparisons.
 -- This protects normal DML, not a database owner capable of disabling triggers.
 \set ON_ERROR_STOP on
 \if :{?expected_database}
@@ -12,17 +15,43 @@
   \echo 'expected_owner required'
   \quit 3
 \endif
+\if :{?expected_project}
+\else
+  \echo 'expected_project required'
+  \quit 3
+\endif
+\if :{?expected_branch}
+\else
+  \echo 'expected_branch required'
+  \quit 3
+\endif
+\if :{?expected_endpoint}
+\else
+  \echo 'expected_endpoint required'
+  \quit 3
+\endif
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';
 SELECT set_config('rosie.audit_guard.expected_database', :'expected_database', true);
 SELECT set_config('rosie.audit_guard.expected_owner', :'expected_owner', true);
+SELECT set_config('rosie.audit_guard.expected_project', :'expected_project', true);
+SELECT set_config('rosie.audit_guard.expected_branch', :'expected_branch', true);
+SELECT set_config('rosie.audit_guard.expected_endpoint', :'expected_endpoint', true);
 DO $guard$
 DECLARE actual_owner text;
 BEGIN
   IF current_database() <> current_setting('rosie.audit_guard.expected_database')
      OR current_user <> current_setting('rosie.audit_guard.expected_owner') THEN
     RAISE EXCEPTION 'audit guard target mismatch';
+  END IF;
+  IF nullif(current_setting('rosie.audit_guard.expected_project'), '') IS NULL
+     OR nullif(current_setting('rosie.audit_guard.expected_branch'), '') IS NULL
+     OR nullif(current_setting('rosie.audit_guard.expected_endpoint'), '') IS NULL
+     OR current_setting('neon.project_id', true) IS DISTINCT FROM current_setting('rosie.audit_guard.expected_project')
+     OR current_setting('neon.branch_id', true) IS DISTINCT FROM current_setting('rosie.audit_guard.expected_branch')
+     OR current_setting('neon.endpoint_id', true) IS DISTINCT FROM current_setting('rosie.audit_guard.expected_endpoint') THEN
+    RAISE EXCEPTION 'audit guard project/branch/endpoint mismatch';
   END IF;
   SELECT pg_get_userbyid(relowner) INTO actual_owner
     FROM pg_class WHERE oid=to_regclass('public.audit_log_entries') AND relkind='r';
