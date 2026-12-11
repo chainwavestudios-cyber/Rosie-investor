@@ -7,28 +7,23 @@
 \set ON_ERROR_STOP on
 \if :{?expected_database}
 \else
-  \echo 'expected_database required'
-  \quit 3
+  DO $missing$ BEGIN RAISE EXCEPTION 'expected_database required'; END $missing$;
 \endif
 \if :{?expected_owner}
 \else
-  \echo 'expected_owner required'
-  \quit 3
+  DO $missing$ BEGIN RAISE EXCEPTION 'expected_owner required'; END $missing$;
 \endif
 \if :{?expected_project}
 \else
-  \echo 'expected_project required'
-  \quit 3
+  DO $missing$ BEGIN RAISE EXCEPTION 'expected_project required'; END $missing$;
 \endif
 \if :{?expected_branch}
 \else
-  \echo 'expected_branch required'
-  \quit 3
+  DO $missing$ BEGIN RAISE EXCEPTION 'expected_branch required'; END $missing$;
 \endif
 \if :{?expected_endpoint}
 \else
-  \echo 'expected_endpoint required'
-  \quit 3
+  DO $missing$ BEGIN RAISE EXCEPTION 'expected_endpoint required'; END $missing$;
 \endif
 BEGIN;
 SET LOCAL lock_timeout = '5s';
