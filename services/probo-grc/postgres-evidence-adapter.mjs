@@ -12,7 +12,7 @@ export function postgresEvidenceAdapter(pool) {
       if(typeof replayKey !== 'string' || replayKey.length > 260 || !ID.test(replayKey.split(':')[0])) throw Error('invalid_replay_key');
       if(typeof dedupeKey !== 'string' || dedupeKey.length > 390) throw Error('invalid_dedupe_key');
       if(!/^[a-f0-9]{64}$/.test(envelopeDigest)) throw Error('invalid_envelope_digest');
-      if(!record || typeof record !== 'object' || typeof record.source !== 'string' || typeof record.proboOrgId !== 'string') throw Error('invalid_record');
+      if(!record || typeof record !== 'object' || typeof record.source !== 'string' || typeof record.sourceOrgId !== 'string' || !ID.test(record.sourceOrgId) || typeof record.proboOrgId !== 'string') throw Error('invalid_record');
       const client=await pool.connect();
       let inTx=false, discard=false;
       try {
@@ -26,10 +26,10 @@ export function postgresEvidenceAdapter(pool) {
         const receiptId='receipt-'+randomUUID();
         const insert=await client.query(
           `INSERT INTO rosie_grc_bridge.evidence_inbox
-             (receipt_id,dedupe_key,source_node,target_probo_org,envelope_digest,event_json,received_at)
-             VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7)
+             (receipt_id,dedupe_key,source_node,source_org_id,target_probo_org,envelope_digest,event_json,received_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8)
              ON CONFLICT (dedupe_key) DO NOTHING RETURNING receipt_id`,
-          [receiptId,dedupeKey,record.source,record.proboOrgId,envelopeDigest,JSON.stringify(record.event),record.receivedAt]
+          [receiptId,dedupeKey,record.source,record.sourceOrgId,record.proboOrgId,envelopeDigest,JSON.stringify(record.event),record.receivedAt]
         );
         let result;
         if(insert.rowCount===1) result={status:'accepted',receiptId};
@@ -39,7 +39,7 @@ export function postgresEvidenceAdapter(pool) {
           // must be append-only for the runtime role. A row lock would require
           // UPDATE privilege, which the bridge writer must not have.
           const prior=await client.query(
-            'SELECT receipt_id, envelope_digest, source_node, target_probo_org FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1',
+            'SELECT receipt_id, envelope_digest, source_node, source_org_id, target_probo_org FROM rosie_grc_bridge.evidence_inbox WHERE dedupe_key=$1',
             [dedupeKey]
           );
           // A matching payload is not sufficient if the authorized sender or target
@@ -47,6 +47,7 @@ export function postgresEvidenceAdapter(pool) {
           // across source boundaries, including after configuration changes.
           if(prior.rowCount!==1 ||
              prior.rows[0].source_node !== record.source ||
+             prior.rows[0].source_org_id !== record.sourceOrgId ||
              prior.rows[0].target_probo_org !== record.proboOrgId ||
              prior.rows[0].envelope_digest.trim() !== envelopeDigest) throw Error('conflicting_duplicate');
           result={status:'duplicate',receiptId:prior.rows[0].receipt_id};

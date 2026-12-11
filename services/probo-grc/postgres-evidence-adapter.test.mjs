@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { postgresEvidenceAdapter } from './postgres-evidence-adapter.mjs';
 const data={replayKey:'rosie-core-staging:nonce-00000001',dedupeKey:'probo-org-001:core:source-event-001',envelopeDigest:'a'.repeat(64),
-record:{source:'rosie-core-staging',proboOrgId:'probo-org-001',receivedAt:'2026-11-18T14:00:00.000Z',event:{contract:'rosie.grc.evidence.v1'}}};
-function pool({failReplay=false,duplicate=false,conflict=false,priorSource=data.record.source,priorOrg=data.record.proboOrgId}={}) {
+record:{source:'rosie-core-staging',sourceOrgId:'core-org-001',proboOrgId:'probo-org-001',receivedAt:'2026-11-18T14:00:00.000Z',event:{contract:'rosie.grc.evidence.v1'}}};
+function pool({failReplay=false,duplicate=false,conflict=false,priorSource=data.record.source,priorSourceOrg=data.record.sourceOrgId,priorOrg=data.record.proboOrgId}={}) {
  const logs=[],client={
  async query(sql,params) {
   logs.push({sql,params});
   if(sql==='BEGIN ISOLATION LEVEL READ COMMITTED'||sql==='COMMIT'||sql==='ROLLBACK') return {rowCount:0,rows:[]};
   if(sql.includes('replay_nonce')) return {rowCount:failReplay?0:1,rows:[]};
   if(sql.includes('INSERT INTO rosie_grc_bridge.evidence_inbox'))return{rowCount:duplicate?0:1,rows:[]};
-  if(sql.includes('SELECT receipt_id'))return{rowCount:1,rows:[{receipt_id:'receipt-old-123456',source_node:priorSource,target_probo_org:priorOrg,envelope_digest:conflict?'b'.repeat(64):data.envelopeDigest}]};
+  if(sql.includes('SELECT receipt_id'))return{rowCount:1,rows:[{receipt_id:'receipt-old-123456',source_node:priorSource,source_org_id:priorSourceOrg,target_probo_org:priorOrg,envelope_digest:conflict?'b'.repeat(64):data.envelopeDigest}]};
   throw Error('unexpected_sql');
  },release(){logs.push({sql:'RELEASE'});}};
  return {logs,connect:async()=>client};
@@ -78,6 +78,7 @@ test('successful rollback returns a reset client and preserves the original fail
 
 for (const [label,prior] of [
  ['different source',{priorSource:'other-source-001'}],
+ ['rebound source organization',{priorSourceOrg:'other-core-org-001'}],
  ['different target organization',{priorOrg:'other-probo-org-001'}]
 ]) {
  test('identical payload from '+label+' cannot recover the existing receipt',async()=>{

@@ -36,3 +36,7 @@ Colon is permitted inside signed identifiers. Delimiter-joined tuples can alias 
 
 ### Sender-side data minimization (draft)
 The Core single-attempt sender validates the same sanitized source contract and catalog before signing or sending. Unknown fields and mismatched evidence kinds fail locally, not after transmission. Receiver-side validation remains mandatory; this is not a replacement for producer-side data classification, trusted endpoint configuration or independent acceptance.
+
+### Durable source organization binding (draft)
+
+The signed source configuration's organization is persisted alongside the sender node and target organization. Duplicate recovery rejects a source node rebound to another organization, even if the sanitized event and target are identical. The dedupe key remains unchanged to fail closed on a cross-organization collision rather than silently duplicate an event. The new column is mandatory on a fresh bridge schema. Do not apply to a legacy inbox without independently reviewed provenance reconciliation; the SQL refuses a missing/nonmandatory column and the runtime checks the column before listening. No automatic backfill or modification of existing receipts is authorized.

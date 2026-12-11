@@ -26,7 +26,7 @@ const appKey=required('CORE_BRIDGE_SOURCE_APP_KEY');
 if(!['core','bob'].includes(appKey))throw Error('unsupported_app_key');
 const databaseUrl=required('CORE_BRIDGE_DATABASE_URL');
 const pool=new Pool(bridgeDatabasePoolOptions(databaseUrl));
-await pool.query('SELECT 1 FROM rosie_grc_bridge.evidence_inbox LIMIT 1');
+await pool.query('SELECT source_org_id FROM rosie_grc_bridge.evidence_inbox LIMIT 1');
 const config={adapter:postgresEvidenceAdapter(pool),ackKey,
  sources:{[source]:{enabled:true,key,app_key:appKey,source_org_id:sourceOrg,
  probo_org_id:proboOrg,approvedSourceOrganizations:[sourceOrg]}}};

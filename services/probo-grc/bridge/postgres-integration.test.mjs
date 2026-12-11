@@ -51,6 +51,9 @@ test('signed gateway uses real durable uniqueness, rollback and receipt recovery
     await assert.rejects(acceptSignedEvidence(signed('nonce-00000001'),cfg(pool)),/replay_detected/);
     await assert.rejects(acceptSignedEvidence(signed('nonce-00000003',{...event,outcome:'fail'}),cfg(pool)),/conflicting_duplicate/);
     await assert.rejects(acceptSignedEvidence(signed('nonce-00000004',event,other),cfg(pool)),/conflicting_duplicate/);
+    const rebound=cfg(pool);
+    rebound.sources[source]={...rebound.sources[source],source_org_id:'core-org-002',approvedSourceOrganizations:['core-org-002']};
+    await assert.rejects(acceptSignedEvidence(signed('nonce-00000007'),rebound),/conflicting_duplicate/);
     const before = (await pool.query('select count(*)::int as n from rosie_grc_bridge.replay_nonce')).rows[0];
     assert.equal(before.n,2,'failed transactions must not consume nonces');
     // Simulate losing the ACK and reconnecting the process, then retry with a fresh nonce.
@@ -63,10 +66,11 @@ test('signed gateway uses real durable uniqueness, rollback and receipt recovery
     const separate=await acceptSignedEvidence(signed('nonce-00000006'),cfg(pool,'probo-org-002'));
     assert.equal(separate.status,'accepted');
     assert.notEqual(separate.receipt_id,receipt);
-    const rows=(await pool.query('select receipt_id,source_node,target_probo_org,event_json from rosie_grc_bridge.evidence_inbox order by target_probo_org')).rows;
+    const rows=(await pool.query('select receipt_id,source_node,source_org_id,target_probo_org,event_json from rosie_grc_bridge.evidence_inbox order by target_probo_org')).rows;
     assert.equal(rows.length,2);
     assert.equal(rows[0].receipt_id,receipt);
     assert.equal(rows[0].source_node,source);
+    assert.equal(rows[0].source_org_id,'core-org-001');
     assert.equal(rows[0].target_probo_org,'probo-org-001');
     assert.equal(rows[1].target_probo_org,'probo-org-002');
     assert.equal(rows[0].event_json.source_event_id,event.source_event_id);

@@ -66,7 +66,7 @@ export async function acceptSignedEvidence(envelope, config) {
   try {
     outcome = await config.adapter.commitUnique({
       replayKey, dedupeKey: admission.dedupeKey, envelopeDigest: digest,
-      record: { event: admission.event, source, proboOrgId: admission.approvedProboOrg, receivedAt: new Date(now).toISOString() }
+      record: { event: admission.event, source, sourceOrgId: auth.source_org_id, proboOrgId: admission.approvedProboOrg, receivedAt: new Date(now).toISOString() }
     });
   } catch (error) {
     // Only explicit durable-store conflict outcomes are client conflicts.
