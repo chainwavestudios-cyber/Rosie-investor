@@ -1,0 +1,41 @@
+name: Probo Core Evidence Gateway Tests
+on:
+  push:
+    branches:
+      - probo-core-evidence-gateway-20261118
+  pull_request:
+    paths:
+      - 'services/probo-grc/**'
+      - '.github/workflows/probo-core-evidence-gateway.yml'
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    services:
+      bridge-postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bridge_fixture
+          POSTGRES_PASSWORD: fixture-only-not-a-secret
+          POSTGRES_DB: rosie_bridge_ci_fixture
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U bridge_fixture -d rosie_bridge_ci_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Probo validators, admission, and gateway tests
+        run: node --test services/probo-grc/rosie-evidence-v1.test.mjs services/probo-grc/evidence-admission.test.mjs services/probo-grc/core-evidence-gateway.test.mjs services/probo-grc/postgres-evidence-adapter.test.mjs services/probo-grc/core-evidence-ack.test.mjs services/probo-grc/core-evidence-receiver.test.mjs services/probo-grc/core-evidence-sender.test.mjs services/probo-grc/probo-api-preflight.test.mjs
+      - name: Install bridge's pinned PostgreSQL client for disposable test
+        run: npm install --prefix services/probo-grc/bridge --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Verify signed evidence with disposable PostgreSQL
+        env:
+          ROSIE_BRIDGE_DISPOSABLE_TEST: '1'
+        run: node --test services/probo-grc/bridge/postgres-integration.test.mjs
