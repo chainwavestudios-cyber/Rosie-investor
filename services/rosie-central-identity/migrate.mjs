@@ -1,5 +1,5 @@
 import { createNativeIdentity } from './native-operator-auth.mjs';
-import {acceptanceHost,acceptanceReadinessSql,assertAcceptanceRuntime,nativeHostProfile} from './native-host-config.mjs';
+import {acceptanceHost,acceptanceReadinessSql,assertAcceptanceRuntime,nativeHostProfile,recoveryHost} from './native-host-config.mjs';
 
 // On the native host, migrations are applied under a separate database owner.
 // The startup command checks readiness using only the restricted runtime role.
@@ -16,6 +16,12 @@ if (profile) {
       throw new Error('native_runtime_database_or_role_mismatch');
     }
     await identity.pool.query('SELECT subject FROM public.native_core_operator_grants LIMIT 0');
+    if (profile===recoveryHost && process.env.ROSIE_NATIVE_STAGING_ROSIE_ID_ENABLED==='true') {
+      const {rows}=await identity.pool.query("SELECT current_setting('neon.branch_id',true) AS target");
+      if (rows[0]?.target!=='br-round-sunset-begmhgc7') throw Error('unexpected_staging_identity_branch');
+      await identity.pool.query('SELECT local_subject FROM public.native_core_rosie_id_binding LIMIT 0');
+      await identity.pool.query('SELECT expires_at FROM public.native_core_rosie_id_session LIMIT 0');
+    }
     if(profile===acceptanceHost && !(await identity.pool.query(acceptanceReadinessSql)).rows[0]?.ready)
       throw Error('acceptance_iam_readiness_failed');
     if (process.env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true') {

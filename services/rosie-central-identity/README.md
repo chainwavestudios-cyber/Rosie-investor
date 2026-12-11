@@ -1,5 +1,13 @@
 # Rosie Central Identity — isolated MFA staging
 
+## Native staging sign-in with Rosie ID
+
+The native staging relying party uses the branded issuer `https://core.rosieai.tech/native/auth` and the public OIDC client `rosie-core-staging`. Register the exact callback `https://rosie-central-identity-staging.onrender.com/native/sso/callback` with authorization-code flow and S256 PKCE. The issuer includes a signed `rosie_session_mfa` boolean for the current session.
+
+Apply `staging-sso.sql` to `rosie_cloud_identity` as `rosie_identity_owner` on Neon project `fancy-cake-53430789`, branch `br-round-sunset-begmhgc7`. The migration creates an empty mapping table. The staging identity owner records a verified pair of existing immutable subject IDs in `native_core_rosie_id_binding(issuer_subject,local_subject)`. Each staging operator also needs a current staging grant and one active seat. A mailbox or username is insufficient evidence for linking two subjects.
+
+Once the issuer, approved mapping and staging entitlement are ready, enable `ROSIE_NATIVE_STAGING_ROSIE_ID_ENABLED=true` on Render service `srv-dbqd98gae00c7382il90`. Staging exchanges the authorization code on the server and checks the local role and seat on each request. The staging session ends at sign-out or token expiry. Removing the binding revokes its sessions. Turning the flag off restores the previous staging login flow.
+
 Staging-only self-hosted Better Auth + OAuth 2.1/OIDC + TOTP, in Chris's Render workspace and the dedicated \`rosie_identity_mfa_staging\` Neon database. This is independent of **Neon's managed Better Auth issuer**, whose MFA support is still on its roadmap. Do not migrate existing auth users, activate BOB SSO, or modify Abracadabra keys until the staging acceptance criteria pass.
 
 ## Endpoints

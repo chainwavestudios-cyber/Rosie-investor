@@ -4,7 +4,8 @@ import { createNativeCoreApplication, isNativeCoreApplicationPath } from './nati
 import { coreSourceRevision } from './core/customer-routes.mjs';
 import { Readable } from 'node:stream';
 import { createNativeIdentity,createNativeIdentityWithPool, nativeOrigin } from './native-operator-auth.mjs';
-import {acceptanceHost,acceptanceReadinessSql,acceptedBrowserHost,assertAcceptanceRuntime,brandedCoreEnabled,brandedCoreOrigin,nativeHostProfile} from './native-host-config.mjs';
+import {acceptanceHost,acceptanceReadinessSql,acceptedBrowserHost,assertAcceptanceRuntime,brandedCoreEnabled,brandedCoreOrigin,nativeHostProfile,recoveryHost} from './native-host-config.mjs';
+import {createStagingSso} from './staging-sso.mjs';
 import { createNativeRcisConsole } from './native-rcis-console.mjs';
 import {renderClientAddress} from './customer-enrollment/peer.mjs';
 import {originalGoogleStartPath} from './exact-google-personal/google.mjs';
@@ -24,6 +25,9 @@ export function nativeOperatorService(env = process.env) {
   const origin=profile?.origin??nativeOrigin;
   const enabled = env.ROSIE_NATIVE_CORE_IDENTITY_ENABLED === 'true' && !!profile;
   const identity = enabled ? createNativeIdentity(env) : null;
+  const sso = identity && profile===recoveryHost && env.ROSIE_NATIVE_STAGING_ROSIE_ID_ENABLED==='true'
+    ? createStagingSso({pool:identity.pool, secret:env.ROSIE_NATIVE_IDENTITY_SECRET}) : null;
+  if (sso) identity.getOperator = sso.getOperator;
   const coreEnabled = identity && env.ROSIE_NATIVE_CORE_CUSTOMER_FOUNDATION_ENABLED === 'true';
   let commandPool;
   if (coreEnabled && env.ROSIE_NATIVE_COMMAND_DATABASE_URL) {
@@ -92,7 +96,7 @@ export function nativeOperatorService(env = process.env) {
     const coreApplication=coreEnabled?createNativeCoreApplication({identity,commandPool,operationsPool,exactPool,brandPool,origin,env}):null;
     const coreMcp=origin===brandedCoreOrigin&&exactPool
       ?createCoreMcp({origin,identity,exactPool,secret:env.ROSIE_NATIVE_IDENTITY_SECRET}):null;
-    return createNativeOperatorHandler({identity,origin,rcisKey,coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase});
+    return createNativeOperatorHandler({identity,sso,origin,rcisKey,coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase});
   }
   const provider=forOrigin(origin,identity);
   if(!brandedCoreEnabled(env))return provider;
@@ -105,7 +109,7 @@ export function nativeOperatorService(env = process.env) {
   };
 }
 
-export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTransport, coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase }) {
+export function createNativeOperatorHandler({ identity, sso, origin, rcisKey, rcisTransport, coreApplication,coreMcp,checkApplicationDatabase,checkIdentityDatabase }) {
   const rcis = identity && typeof rcisKey === 'string' && rcisKey.length >= 40
     ? createNativeRcisConsole({ consoleOrigin: origin, resolveOperator: identity.getOperator,
       key: rcisKey, transport: rcisTransport }) : null;
@@ -127,6 +131,10 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
           core_application_database_ready:await checkApplicationDatabase?.().catch(()=>false) ?? false} : {}) });
     }
     if (!identity) return denied(503, 'native_operator_login_disabled');
+    if (sso) {
+      const response = await sso.handle(request);
+      if (response) return response;
+    }
     if (isNativeCoreApplicationPath(url.pathname)) return coreApplication ? coreApplication(request) : denied(503, 'native_core_application_disabled');
     if (url.pathname === rolesPath) return rcis ? rcis(request) : denied(503, 'native_rcis_console_unavailable');
     if (request.method === 'GET' && url.pathname === '/native/login') return loginPage(Boolean(coreApplication));
@@ -197,6 +205,7 @@ export function createNativeOperatorHandler({ identity, origin, rcisKey, rcisTra
       const url = new URL(incoming.url, origin);
       const mcpRequest=coreMcp&&isCoreMcpPath(url.pathname);
       const fields=['cookie','content-type','origin','sec-fetch-site'];
+      if (sso && !mcpRequest) fields.push('accept');
       if(mcpRequest)fields.push('accept','authorization','mcp-protocol-version','mcp-method','mcp-name');
       for (const name of fields) {
         if (typeof incoming.headers[name] === 'string') requestHeaders.set(name, incoming.headers[name]);
